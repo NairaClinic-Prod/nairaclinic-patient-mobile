@@ -49,6 +49,10 @@ export type Encounter = {
   id: string;
   ref: string;
   title: string;
+  // the card heading; the diagnosis has its own line
+  heading: string;
+  // empty when the doctor didn't record one
+  diagnosis: string;
   dateIso: string;
   doctor: string;
   prescriptionId?: string | null;

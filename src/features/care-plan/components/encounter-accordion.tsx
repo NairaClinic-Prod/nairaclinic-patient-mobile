@@ -102,7 +102,7 @@ export function EncounterAccordion({
               <View className="min-w-0 flex-1 gap-2">
                 <View className="flex-row items-center justify-between gap-3">
                   <View className="min-w-0 flex-1 flex-col items-start gap-1.5">
-                    <Text className="text-[15px] leading-5 font-bold">{encounter.title}</Text>
+                    <Text className="text-[15px] leading-5 font-bold">{encounter.heading}</Text>
                     <StatusPill tone={encounter.external ? 'pending' : 'active'}>
                       {encounter.external
                         ? 'External record · Added by you'
@@ -136,6 +136,16 @@ export function EncounterAccordion({
                       </Text>
                     </View>
                   </View>
+
+                  {/* Diagnosis gets its own full-width line */}
+                  <Text className="text-sm leading-5">
+                    <Text className="text-sm font-medium text-muted-foreground">Diagnosis: </Text>
+                    {encounter.diagnosis ? (
+                      <Text className="text-sm text-foreground">{encounter.diagnosis}</Text>
+                    ) : (
+                      <Text className="text-sm text-muted-foreground italic">Not recorded</Text>
+                    )}
+                  </Text>
 
                   {/* Medications and tests */}
                   <View className="w-full flex-row items-center gap-3">

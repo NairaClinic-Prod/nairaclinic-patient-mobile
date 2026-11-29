@@ -82,9 +82,12 @@ function readableLabel(text: string) {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
+function consultationReason(consultation: ConsultationRecord) {
+  return consultation.reason?.replace(/^\s*\[[^\]]*\]\s*/, '').trim() ?? '';
+}
+
 function consultationTitle(consultation: ConsultationRecord) {
-  const reason = consultation.reason?.replace(/^\s*\[[^\]]*\]\s*/, '').trim();
-  return readableLabel(consultation.diagnosis || reason || 'Consultation');
+  return readableLabel(consultation.diagnosis || consultationReason(consultation) || 'Consultation');
 }
 
 const encounterRef = (id: string) => `ENC-${id.slice(-6).toUpperCase()}`;
@@ -143,6 +146,8 @@ export function buildEncounters(
         id: consultation.id,
         ref: encounterRef(consultation.id),
         title: consultationTitle(consultation),
+        heading: readableLabel(consultationReason(consultation) || 'Consultation'),
+        diagnosis: consultation.diagnosis?.trim() ?? '',
         dateIso,
         doctor: consultation.doctor?.name ? drName(consultation.doctor.name) : 'Your doctor',
         prescriptionId,
@@ -161,6 +166,8 @@ export function buildEncounters(
       id: record.id,
       ref: encounterRef(record.id),
       title: 'External prescription',
+      heading: 'External prescription',
+      diagnosis: '',
       dateIso,
       doctor: record.clinic || 'External prescriber',
       prescriptionId: null,
@@ -203,7 +210,7 @@ export function buildEncounters(
       external: true,
       status: resulted.has(`${record.id}:t${index}`) ? 'resulted' : 'awaiting',
     }));
-    return { ...base, title: 'External test request', active: true, medications: [], tests };
+    return { ...base, title: 'External test request', heading: 'External test request', active: true, medications: [], tests };
   });
 
   return [...fromConsultations, ...fromExternal].sort((a, b) => b.dateIso.localeCompare(a.dateIso));
