@@ -1,10 +1,11 @@
 import { openMakeOrder } from '@/features/make-order/store';
 import { ActionButton } from '@/components/shared/action-button';
 import { StatusPill } from '@/components/shared/status-pill';
+import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
-import { BellPlus, PackageCheck, Pill, ShoppingBag } from 'lucide-react-native';
-import type * as React from 'react';
-import { View } from 'react-native';
+import { BellPlus, ChevronDown, ChevronUp, PackageCheck, Pill, ShoppingBag } from 'lucide-react-native';
+import * as React from 'react';
+import { Pressable, View } from 'react-native';
 import { DEFAULT_MED_NOTE, OWNED_NOTE } from '../constants';
 import { askOwned } from '../store';
 import type { CareMedication } from '../types';
@@ -46,6 +47,8 @@ export function MedicationRow({ med, handlers, compact = false, extra }: Medicat
   const instruction = med.instruction.trim() || DEFAULT_MED_NOTE;
   const note = compact || med.state === 'available' ? instruction : OWNED_NOTE;
   const ended = courseEnded(med);
+  // dose, frequency, duration and dates stay folded away until asked for
+  const [showFacts, setShowFacts] = React.useState(false);
 
   const actions =
     med.state !== 'available' ? (
@@ -94,8 +97,22 @@ export function MedicationRow({ med, handlers, compact = false, extra }: Medicat
           ) : null}
         </Text>
       </View>
-      {compact ? null : <Chips med={med} />}
       {compact ? null : (
+        <View className="w-full flex-row flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <Chips med={med} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showFacts }}
+            onPress={() => setShowFacts((open) => !open)}
+            className="flex-row items-center gap-1 py-1 active:opacity-70">
+            <Text className="text-sm font-medium text-primary">
+              {showFacts ? 'Hide details' : 'Show details'}
+            </Text>
+            <Icon as={showFacts ? ChevronUp : ChevronDown} className="size-4 text-primary" />
+          </Pressable>
+        </View>
+      )}
+      {compact || !showFacts ? null : (
         <FactGrid
           facts={[
             { label: 'Dose', value: med.dose },
