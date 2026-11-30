@@ -1,16 +1,22 @@
 import { openMakeOrder } from '@/features/make-order/store';
 import { ActionButton } from '@/components/shared/action-button';
-import { StatusPill } from '@/components/shared/status-pill';
-import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
-import { BellPlus, ChevronDown, ChevronUp, PackageCheck, Pill, ShoppingBag } from 'lucide-react-native';
+import { BellPlus, PackageCheck, Pill, ShoppingBag } from 'lucide-react-native';
 import * as React from 'react';
-import { Pressable, View } from 'react-native';
 import { DEFAULT_MED_NOTE, OWNED_NOTE } from '../constants';
+import { useMedicineOrderState, type MedicineOrderState } from '../order-state';
 import { askOwned } from '../store';
 import type { CareMedication } from '../types';
-import { courseEnded, daysRemaining, formatDate, isOrderable, plural } from '../utils';
-import { FactGrid, RecordNote, RecordRow, RecordTag } from './record-row';
+import {
+  courseEnded,
+  daysRemaining,
+  formatDate,
+  isOrderable,
+  ORDER_CLOSED_HINT,
+  plural,
+  withinOrderWindow,
+} from '../utils';
+import { CareItemRow, type ItemTag } from './care-item-row';
 
 export type MedicationHandlers = {
   onOrder?: (meds: CareMedication[]) => void;
@@ -24,31 +30,48 @@ type MedicationRowProps = {
   extra?: React.ReactNode;
 };
 
-function Chips({ med }: { med: CareMedication }) {
-  const left = daysRemaining(med);
-  const ended = courseEnded(med);
-  return (
-    <View className="flex-row flex-wrap gap-1.5">
-      {med.state === 'owned' ? <StatusPill tone="active">You have this medicine</StatusPill> : null}
-      {med.state === 'ordered' ? <StatusPill tone="active">Ordered</StatusPill> : null}
-      {med.state === 'available' && !ended ? (
-        <StatusPill tone="info">Ready to order</StatusPill>
-      ) : null}
-      {ended ? (
-        <StatusPill tone="inactive">Course ended</StatusPill>
-      ) : left !== null ? (
-        <StatusPill tone="inactive">{`${plural(left, 'day')} remaining`}</StatusPill>
-      ) : null}
-    </View>
-  );
+// the one tag a medicine shows, most urgent state first, each with the reason behind it
+export function medicationTag(med: CareMedication, orders: MedicineOrderState): ItemTag | null {
+  if (med.state === 'owned')
+    return { tone: 'active', label: 'You have this medicine', reason: 'You told us you already have it.' };
+  if (med.state === 'ordered')
+    return { tone: 'active', label: 'Ordered', reason: 'A pharmacy order has been placed for this medicine.' };
+  if (orders.isPaymentPending(med))
+    return { tone: 'pending', label: 'Payment pending', reason: 'An order is waiting for you to pay.' };
+  if (orders.isOpen(med))
+    return {
+      tone: 'pending',
+      label: 'Order in progress',
+      reason: 'An order for this prescription is still open with a pharmacy.',
+    };
+  if (courseEnded(med))
+    return {
+      tone: 'inactive',
+      label: 'Course ended',
+      reason: 'The prescribed number of days is over, so there is nothing left to order.',
+    };
+  if (!withinOrderWindow(med.startIso, 'medicine'))
+    return {
+      tone: 'inactive',
+      label: 'Order period passed',
+      reason: 'Medicines can only be ordered for 1 month after the consultation.',
+    };
+  if (!isOrderable(med))
+    return {
+      tone: 'inactive',
+      label: 'Not orderable',
+      reason: "It was not added from a prescription, so it can't be ordered here.",
+    };
+  return { tone: 'info', label: 'Ready to order', reason: 'You can order this medicine now.' };
 }
 
 export function MedicationRow({ med, handlers, compact = false, extra }: MedicationRowProps) {
+  const orders = useMedicineOrderState();
   const instruction = med.instruction.trim() || DEFAULT_MED_NOTE;
   const note = compact || med.state === 'available' ? instruction : OWNED_NOTE;
   const ended = courseEnded(med);
-  // dose, frequency, duration and dates stay folded away until asked for
-  const [showFacts, setShowFacts] = React.useState(false);
+  const windowOpen = withinOrderWindow(med.startIso, 'medicine');
+  const left = daysRemaining(med);
 
   const actions =
     med.state !== 'available' ? (
@@ -57,77 +80,63 @@ export function MedicationRow({ med, handlers, compact = false, extra }: Medicat
         icon={BellPlus}
         onPress={() => handlers?.onRemind?.(med)}
       />
-    ) : ended ? null : (
+    ) : (
       <>
-        {isOrderable(med) ? (
-          <ActionButton
-            label="Order"
-            icon={ShoppingBag}
-            onPress={() =>
-              handlers?.onOrder
-                ? handlers.onOrder([med])
-                : openMakeOrder({
-                    kind: 'medication',
-                    sourceId: med.encounterId,
-                    names: [[med.name, med.strength].filter(Boolean).join(' ')],
-                  })
-            }
-          />
-        ) : null}
+        {/* always shown; greyed out when the window has closed, the course ended or an order is open */}
         <ActionButton
-          label="I have this medicine"
-          icon={PackageCheck}
-          variant="outline"
-          onPress={() => askOwned(med)}
+          label="Order"
+          icon={ShoppingBag}
+          disabled={!isOrderable(med) || !windowOpen || orders.isOpen(med)}
+          accessibilityLabel={windowOpen ? 'Order' : `Order. ${ORDER_CLOSED_HINT}`}
+          onPress={() =>
+            handlers?.onOrder
+              ? handlers.onOrder([med])
+              : openMakeOrder({
+                  kind: 'medication',
+                  sourceId: med.encounterId,
+                  names: [[med.name, med.strength].filter(Boolean).join(' ')],
+                })
+          }
         />
+        {ended ? null : (
+          <ActionButton
+            label="I have this medicine"
+            icon={PackageCheck}
+            variant="outline"
+            onPress={() => askOwned(med)}
+          />
+        )}
       </>
     );
 
   return (
-    <RecordRow
-      // icon={Pill}
-      actions={actions}
-      trailing={extra}>
-      <View className="gap-1">
-        <RecordTag>{`Rx #${med.rx}`}</RecordTag>
-        <Text className="text-base leading-5.5 font-bold">
+    <CareItemRow
+      compact={compact}
+      badge={`Rx #${med.rx}`}
+      title={
+        <>
           {med.name}
           {med.strength ? (
             <Text className="text-base font-normal text-muted-foreground">{` ${med.strength}`}</Text>
           ) : null}
-        </Text>
-      </View>
-      {compact ? null : (
-        <View className="w-full flex-row flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <Chips med={med} />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ expanded: showFacts }}
-            onPress={() => setShowFacts((open) => !open)}
-            className="flex-row items-center gap-1 py-1 active:opacity-70">
-            <Text className="text-sm font-medium text-primary">
-              {showFacts ? 'Hide details' : 'Show details'}
-            </Text>
-            <Icon as={showFacts ? ChevronUp : ChevronDown} className="size-4 text-primary" />
-          </Pressable>
-        </View>
-      )}
-      {compact || !showFacts ? null : (
-        <FactGrid
-          facts={[
-            { label: 'Dose', value: med.dose },
-            { label: 'Frequency', value: med.frequency },
-            {
-              label: 'Duration',
-              value: med.durationDays ? plural(med.durationDays, 'day') : 'As prescribed',
-            },
-            { label: 'Route', value: med.route },
-            { label: 'Starts', value: formatDate(med.startIso) },
-            { label: 'Ends', value: med.endIso ? formatDate(med.endIso) : '—' },
-          ]}
-        />
-      )}
-      <RecordNote>{note}</RecordNote>
-    </RecordRow>
+        </>
+      }
+      tag={medicationTag(med, orders)}
+      facts={[
+        { label: 'Dose', value: med.dose },
+        { label: 'Frequency', value: med.frequency },
+        {
+          label: 'Duration',
+          value: med.durationDays ? plural(med.durationDays, 'day') : 'As prescribed',
+        },
+        { label: 'Route', value: med.route },
+        { label: 'Starts', value: formatDate(med.startIso) },
+        { label: 'Ends', value: med.endIso ? formatDate(med.endIso) : '—' },
+        ...(left !== null && left > 0 ? [{ label: 'Remaining', value: plural(left, 'day') }] : []),
+      ]}
+      note={note}
+      actions={actions}
+      trailing={extra}
+    />
   );
 }

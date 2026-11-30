@@ -4,6 +4,11 @@ export type WalletAccount = {
   account_name?: string;
   bank_name?: string;
   balanceKobo: string;
+  // coins pay first, each worth nairaPerCoin; spendableKobo is wallet money plus the coins' value
+  coins?: number;
+  coinValueKobo?: number;
+  nairaPerCoin?: number;
+  spendableKobo?: string;
   currency?: string;
   active?: boolean;
 } | null;

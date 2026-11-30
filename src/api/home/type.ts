@@ -32,7 +32,7 @@ export type DashboardResponse = {
   upcoming: DashboardAppointment[];
   healthTips: string[];
   careTeam: CareTeamMember[];
-  metrics?: { walletBalanceTokens?: number };
+  metrics?: { walletBalanceTokens?: number; walletBalanceNgn?: number };
 };
 
 export type HomeProfileResponse = {

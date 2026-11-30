@@ -56,7 +56,7 @@ function MonthTile({ label, kobo, tone }: { label: string; kobo: number; tone: '
 }
 
 export function WalletView() {
-  const { wallet, coins, history } = useWallet();
+  const { wallet, coins, coinValueNgn, history } = useWallet();
   const start = new Date();
   start.setDate(1);
   start.setHours(0, 0, 0, 0);
@@ -104,7 +104,11 @@ export function WalletView() {
       <View className="flex-row gap-2.5">
         <Chip
           icon={Coins}
-          label={`${coins.toLocaleString('en-NG')} coins`}
+          label={
+            coinValueNgn > 0
+              ? `${coins.toLocaleString('en-NG')} coins ≈ ${formatNaira(Math.round(coinValueNgn * 100))}`
+              : `${coins.toLocaleString('en-NG')} coins`
+          }
           onPress={() => router.push('/refer')}
         />
         <Chip

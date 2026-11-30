@@ -14,7 +14,9 @@ import { naira } from '../utils';
 export function usePayment(totalNgn: number | null, picked: PayChoice | null) {
   const wallet = useWalletAccount();
   const methods = useMethodsQuery();
-  const balanceNgn = Math.floor(Number(wallet.data?.wallet?.balanceKobo ?? 0) / 100);
+  const balanceNgn = Math.floor(
+    Number(wallet.data?.wallet?.spendableKobo ?? wallet.data?.wallet?.balanceKobo ?? 0) / 100
+  );
   const cards = methods.data ?? [];
   const card = cards.find((item) => item.isDefault) ?? cards[0];
   const known = totalNgn !== null;
@@ -71,7 +73,7 @@ export function PaymentOptions({ payment, onChoice }: PaymentOptionsProps) {
     : balanceNgn === 0
       ? 'Your wallet is empty.'
       : !known
-        ? `${naira(balanceNgn)} is used first. You only pay the rest.`
+        ? `Your coins and wallet money (${naira(balanceNgn)}) are used first. You only pay the rest.`
         : walletCovers
           ? `You have ${naira(balanceNgn)}`
           : `You have ${naira(balanceNgn)}, not enough for this. It comes out first, then ${choice === 'card' ? 'your card' : 'Paystack'} pays the rest.`;

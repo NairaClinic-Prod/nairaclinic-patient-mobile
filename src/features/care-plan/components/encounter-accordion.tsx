@@ -12,6 +12,7 @@ import {
   Download,
   FileText,
   FlaskConical,
+  HeartPulse,
   KeyRound,
   Lock,
   Pill,
@@ -30,7 +31,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { ISSUED_BY } from '../constants';
 import type { CarePlanTab, Encounter } from '../types';
-import { formatDate, isOrderable, plural } from '../utils';
+import { formatDate, isOrderable, plural, withinOrderWindow } from '../utils';
 import { MedicationRow, type MedicationHandlers } from './medication-row';
 import { SectionCard } from './section-card';
 import { TestRow, type TestHandlers } from './test-row';
@@ -138,14 +139,17 @@ export function EncounterAccordion({
                   </View>
 
                   {/* Diagnosis gets its own full-width line */}
-                  <Text className="text-sm leading-5">
-                    <Text className="text-sm font-medium text-muted-foreground">Diagnosis: </Text>
-                    {encounter.diagnosis ? (
-                      <Text className="text-sm text-foreground">{encounter.diagnosis}</Text>
-                    ) : (
-                      <Text className="text-sm text-muted-foreground italic">Not recorded</Text>
-                    )}
-                  </Text>
+                  <View className="flex-row items-start gap-1.5">
+                    <Icon as={HeartPulse} className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+                    <Text className="min-w-0 flex-1 text-sm leading-5">
+                      <Text className="text-sm font-medium text-muted-foreground">Diagnosis: </Text>
+                      {encounter.diagnosis ? (
+                        <Text className="text-sm text-foreground">{encounter.diagnosis}</Text>
+                      ) : (
+                        <Text className="text-sm text-muted-foreground italic">Not recorded</Text>
+                      )}
+                    </Text>
+                  </View>
 
                   {/* Medications and tests */}
                   <View className="w-full flex-row items-center gap-3">
@@ -185,7 +189,7 @@ export function EncounterAccordion({
                         <ActionButton
                           label="Order medicines"
                           icon={ShoppingBag}
-                          disabled={!orderable.length}
+                          disabled={!orderable.length || !withinOrderWindow(encounter.dateIso, 'medicine')}
                           onPress={() =>
                             handlers?.onOrder
                               ? handlers.onOrder(orderable)
@@ -228,6 +232,10 @@ export function EncounterAccordion({
                         <ActionButton
                           label="Order tests"
                           icon={ShoppingBag}
+                          disabled={
+                            !withinOrderWindow(encounter.dateIso, 'test') ||
+                            !encounter.tests.some((test) => test.status !== 'resulted')
+                          }
                           onPress={() =>
                             handlers?.onOrderTests
                               ? handlers.onOrderTests(encounter)

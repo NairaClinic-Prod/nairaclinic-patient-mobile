@@ -62,6 +62,7 @@ export function useWallet() {
   return {
     wallet: data.wallet,
     coins: data.coins,
+    coinValueNgn: dashboard.data?.metrics?.walletBalanceNgn ?? 0,
     history: data.history,
     loading: wallet.isPending && !snapshot.savedAt,
     failed: wallet.isError && !snapshot.savedAt,
