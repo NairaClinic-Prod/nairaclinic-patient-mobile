@@ -39,6 +39,8 @@ export function toOrder(raw: RawOrder): PharmacyOrder {
     id: raw.id,
     reference: raw.reference,
     shoppingRequestId: raw.shoppingRequestId ?? null,
+    prescriptionId: raw.prescriptionId ?? null,
+    externalRecordId: raw.externalRecordId ?? null,
     status: raw.status,
     createdAt: raw.createdAt,
     pharmacyName: raw.pharmacy.name,

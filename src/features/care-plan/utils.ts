@@ -21,6 +21,23 @@ export function daysRemaining(med: Pick<CareMedication, 'endIso'>) {
   return Math.max(0, Math.ceil((new Date(med.endIso).getTime() - Date.now()) / DAY));
 }
 
+// medicines can be ordered for 1 month after the consultation, lab tests for 2
+export const ORDER_WINDOW_MONTHS = { medicine: 1, test: 2 } as const;
+
+// a missing or unreadable date never closes the window
+export function withinOrderWindow(
+  dateIso: string | null | undefined,
+  kind: keyof typeof ORDER_WINDOW_MONTHS
+) {
+  const date = dateIso ? new Date(dateIso) : null;
+  if (!date || Number.isNaN(date.getTime())) return true;
+  const limit = new Date();
+  limit.setMonth(limit.getMonth() - ORDER_WINDOW_MONTHS[kind]);
+  return date >= limit;
+}
+
+export const ORDER_CLOSED_HINT = 'The ordering period for this consultation has passed.';
+
 export const courseEnded = (med: Pick<CareMedication, 'endIso'>) => daysRemaining(med) === 0;
 
 export const isOrderable = (med: CareMedication) =>

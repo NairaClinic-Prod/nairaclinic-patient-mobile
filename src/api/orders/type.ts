@@ -15,6 +15,9 @@ export type PharmacyOrder = {
   id: string;
   reference: string;
   shoppingRequestId: string | null;
+  // which prescription or outside record this order came from
+  prescriptionId: string | null;
+  externalRecordId: string | null;
   status: OrderStatus;
   createdAt: string;
   pharmacyName: string;
@@ -155,6 +158,8 @@ export type RawOrder = {
   id: string;
   reference: string;
   shoppingRequestId?: string | null;
+  prescriptionId?: string | null;
+  externalRecordId?: string | null;
   status: OrderStatus;
   createdAt: string;
   pharmacy: {
