@@ -1,0 +1,86 @@
+{
+  "project_info": {
+    "project_number": "1077002944714",
+    "project_id": "nairaclinic-8b8ba",
+    "storage_bucket": "nairaclinic-8b8ba.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1077002944714:android:672b4e621e2612e4337433",
+        "android_client_info": {
+          "package_name": "com.astrogravity.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD2ZzAvIRJLHpQBcBiJ8WzthQaQZTbAFPI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1077002944714:android:68aae02be837b8b3337433",
+        "android_client_info": {
+          "package_name": "com.nairaclinic.doctorapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD2ZzAvIRJLHpQBcBiJ8WzthQaQZTbAFPI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1077002944714:android:19f6e167d5aa5c33337433",
+        "android_client_info": {
+          "package_name": "com.nairaclinic.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD2ZzAvIRJLHpQBcBiJ8WzthQaQZTbAFPI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1077002944714:android:36ebb32adf760528337433",
+        "android_client_info": {
+          "package_name": "com.studiomatrix.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD2ZzAvIRJLHpQBcBiJ8WzthQaQZTbAFPI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

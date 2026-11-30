@@ -22,7 +22,8 @@
         ]
       },
       "bundleIdentifier": "com.jay-tech.nairaclinic-patient-mobile",
-      "appleTeamId": "94324ZRMM3"
+      "appleTeamId": "94324ZRMM3",
+      "googleServicesFile": "./GoogleService-Info.plist"
     },
     "android": {
       "adaptiveIcon": {
@@ -39,9 +40,11 @@
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.FOREGROUND_SERVICE_CAMERA",
         "android.permission.FOREGROUND_SERVICE_MICROPHONE",
-        "android.permission.WAKE_LOCK"
+        "android.permission.WAKE_LOCK",
+        "android.permission.POST_NOTIFICATIONS"
       ],
-      "package": "com.nairaclinic.mobile"
+      "package": "com.nairaclinic.mobile",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "bundler": "metro",
@@ -107,7 +110,14 @@
         }
       ],
       "expo-sharing",
-      "expo-document-picker"
+      "expo-document-picker",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#0e6264"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

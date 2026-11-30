@@ -1,6 +1,7 @@
 import type { AuthUser, RefreshResponse, SessionTokens } from '@/api/auth/type';
 import { ApiError, send } from '@/api/http';
 import { queryClient } from '@/api/query-client';
+import { forgetPush } from '@/lib/push';
 import { createStore, hydrateStores, resetAccountStores } from '@/lib/store';
 import { biometricSupport, confirmWithBiometrics } from './biometrics';
 import { KEYS, readSecure, removeSecure, writeSecure } from './secure-storage';
@@ -189,7 +190,11 @@ export async function signOut() {
       bearer: current.token,
       body: { refreshToken: current.refreshToken },
     }).catch(() => undefined);
-    await Promise.race([logout, new Promise((resolve) => setTimeout(resolve, LOGOUT_WAIT_MS))]);
+    const forget = forgetPush(current.token).catch(() => undefined);
+    await Promise.race([
+      Promise.all([forget, logout]),
+      new Promise((resolve) => setTimeout(resolve, LOGOUT_WAIT_MS)),
+    ]);
   }
   await wipe(false);
 }

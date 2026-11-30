@@ -33,14 +33,23 @@ const withDevLauncherFix = (config) =>
     },
   ]);
 
+// Test builds keep the current iOS bundle id. Only the production profile uses the real one that matches the Firebase iOS app.
+const PRODUCTION_BUNDLE_ID = 'com.nairaclinic.mobile';
+
 // Adds the Google Maps key from .env to the native iOS and Android config, so the map is Google Maps and not Apple Maps.
 module.exports = ({ config }) => {
   const key = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ?? '';
   return withDevLauncherFix(withGoogleMapsPod({
     ...config,
-    ios: { ...config.ios, config: { ...config.ios?.config, googleMapsApiKey: key } },
+    ios: {
+      ...config.ios,
+      ...(process.env.EAS_BUILD_PROFILE === 'production' ? { bundleIdentifier: PRODUCTION_BUNDLE_ID } : {}),
+      ...(process.env.GOOGLE_SERVICE_INFO_PLIST ? { googleServicesFile: process.env.GOOGLE_SERVICE_INFO_PLIST } : {}),
+      config: { ...config.ios?.config, googleMapsApiKey: key },
+    },
     android: {
       ...config.android,
+      ...(process.env.GOOGLE_SERVICES_JSON ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON } : {}),
       config: { ...config.android?.config, googleMaps: { apiKey: key } },
     },
   }));
