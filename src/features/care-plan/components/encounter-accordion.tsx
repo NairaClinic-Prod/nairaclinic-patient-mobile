@@ -8,6 +8,7 @@ import { Text } from '@/components/ui/text';
 import {
   BellPlus,
   CalendarDays,
+  CreditCard,
   ChevronDown,
   Download,
   FileText,
@@ -32,7 +33,14 @@ import Animated, {
 import { ISSUED_BY } from '../constants';
 import type { CarePlanTab, Encounter } from '../types';
 import { formatDate, isOrderable, plural, withinOrderWindow } from '../utils';
-import { MedicationRow, type MedicationHandlers } from './medication-row';
+import { orderKeyOf, useMedicineOrderState } from '../order-state';
+import { useMedicineReminderState } from '../reminder-state';
+import {
+  MedicationRow,
+  remindAbout,
+  viewOrderPayment,
+  type MedicationHandlers,
+} from './medication-row';
 import { SectionCard } from './section-card';
 import { TestRow, type TestHandlers } from './test-row';
 
@@ -85,11 +93,18 @@ export function EncounterAccordion({
   onToggle,
   handlers,
 }: EncounterAccordionProps) {
+  const orders = useMedicineOrderState();
+  const reminderState = useMedicineReminderState();
   return (
     <View className="gap-4">
       {encounters.map((encounter) => {
         const expanded = open === encounter.id;
         const orderable = encounter.medications.filter(isOrderable);
+        const prescriptionKey = orderKeyOf(encounter);
+        const pendingOrder = orders.pendingOrder(prescriptionKey);
+        const remindable = encounter.medications.filter(
+          (med) => reminderState(med, encounter) === 'allowed'
+        );
         return (
           <Animated.View
             key={encounter.id}
@@ -140,7 +155,10 @@ export function EncounterAccordion({
 
                   {/* Diagnosis gets its own full-width line */}
                   <View className="flex-row items-start gap-1.5">
-                    <Icon as={HeartPulse} className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+                    <Icon
+                      as={HeartPulse}
+                      className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
+                    />
                     <Text className="min-w-0 flex-1 text-sm leading-5">
                       <Text className="text-sm font-medium text-muted-foreground">Diagnosis: </Text>
                       {encounter.diagnosis ? (
@@ -186,22 +204,34 @@ export function EncounterAccordion({
                     count={encounter.medications.length}
                     actions={
                       <>
-                        <ActionButton
-                          label="Order medicines"
-                          icon={ShoppingBag}
-                          disabled={!orderable.length || !withinOrderWindow(encounter.dateIso, 'medicine')}
-                          onPress={() =>
-                            handlers?.onOrder
-                              ? handlers.onOrder(orderable)
-                              : openMakeOrder({
-                                  kind: 'medication',
-                                  sourceId: encounter.id,
-                                  names: orderable.map((med) =>
-                                    [med.name, med.strength].filter(Boolean).join(' ')
-                                  ),
-                                })
-                          }
-                        />
+                        {pendingOrder ? (
+                          <ActionButton
+                            label="View payment status"
+                            icon={CreditCard}
+                            onPress={() => viewOrderPayment(pendingOrder)}
+                          />
+                        ) : (
+                          <ActionButton
+                            label="Order medicines"
+                            icon={ShoppingBag}
+                            disabled={
+                              !orderable.length ||
+                              !withinOrderWindow(encounter.dateIso, 'medicine') ||
+                              orders.isOpen(prescriptionKey)
+                            }
+                            onPress={() =>
+                              handlers?.onOrder
+                                ? handlers.onOrder(orderable)
+                                : openMakeOrder({
+                                    kind: 'medication',
+                                    sourceId: encounter.id,
+                                    names: orderable.map((med) =>
+                                      [med.name, med.strength].filter(Boolean).join(' ')
+                                    ),
+                                  })
+                            }
+                          />
+                        )}
                         <PdfButton
                           pdfKey={pdfKeys.prescription(encounter.id)}
                           label="Prescription"
@@ -213,12 +243,22 @@ export function EncounterAccordion({
                           label="Set reminders"
                           icon={BellPlus}
                           variant="outline"
-                          onPress={() => handlers?.onRemindEncounter?.(encounter)}
+                          disabled={!remindable.length}
+                          onPress={() =>
+                            handlers?.onRemindEncounter
+                              ? handlers.onRemindEncounter(encounter)
+                              : remindAbout(remindable[0]!, encounter)
+                          }
                         />
                       </>
                     }>
                     {encounter.medications.map((med) => (
-                      <MedicationRow key={med.id} med={med} handlers={handlers} />
+                      <MedicationRow
+                        key={med.id}
+                        med={med}
+                        encounter={encounter}
+                        handlers={handlers}
+                      />
                     ))}
                   </SectionCard>
                 ) : null}
@@ -264,7 +304,12 @@ export function EncounterAccordion({
                       </>
                     }>
                     {encounter.tests.map((test) => (
-                      <TestRow key={test.id} test={test} handlers={handlers} />
+                      <TestRow
+                        key={test.id}
+                        test={test}
+                        encounter={encounter}
+                        handlers={handlers}
+                      />
                     ))}
                   </SectionCard>
                 ) : null}

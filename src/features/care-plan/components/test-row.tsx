@@ -3,7 +3,7 @@ import { ActionButton } from '@/components/shared/action-button';
 import { FileText, ShoppingBag, Trash2, Upload } from 'lucide-react-native';
 import type * as React from 'react';
 import { TEST_NOTE } from '../constants';
-import type { CareTest } from '../types';
+import type { CareTest, Encounter } from '../types';
 import { formatDateTime, ORDER_CLOSED_HINT, withinOrderWindow } from '../utils';
 import { CareItemRow, type ItemTag } from './care-item-row';
 
@@ -16,6 +16,7 @@ export type TestHandlers = {
 
 type TestRowProps = {
   test: CareTest;
+  encounter: Encounter;
   handlers?: TestHandlers;
   compact?: boolean;
   extra?: React.ReactNode;
@@ -38,9 +39,9 @@ function testTag(test: CareTest, orderOpen: boolean): ItemTag {
   };
 }
 
-export function TestRow({ test, handlers, compact = false, extra }: TestRowProps) {
+export function TestRow({ test, encounter, handlers, compact = false, extra }: TestRowProps) {
   const resulted = test.status === 'resulted';
-  const orderOpen = withinOrderWindow(test.requestedIso, 'test');
+  const orderOpen = withinOrderWindow(encounter.dateIso, 'test');
   const note = resulted
     ? 'Your uploaded report is available to view or download.'
     : test.note || TEST_NOTE;

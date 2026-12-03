@@ -17,6 +17,7 @@ import { ReminderFormSheet } from '../components/reminder-form-sheet';
 import { ReminderRow } from '../components/reminder-row';
 import { shouldAskNow, useCalendarPrompt } from '../hooks/use-calendar-prompt';
 import { useReminders } from '../hooks/use-reminders';
+import { takePendingDraft } from '../pending';
 import type { ReminderDraft, ReminderGroup } from '../types';
 import { blankDraft, formatNext, nextOccurrence, stateOf } from '../utils';
 
@@ -63,6 +64,13 @@ export function RemindersScreen() {
     setEditing(entry);
     setSheetOpen(true);
   }
+
+  useFocusEffect(
+    React.useCallback(() => {
+      const draft = takePendingDraft();
+      if (draft) openEditor({ draft });
+    }, [])
+  );
 
   const addReminder = () => openEditor({ draft: blankDraft() });
 

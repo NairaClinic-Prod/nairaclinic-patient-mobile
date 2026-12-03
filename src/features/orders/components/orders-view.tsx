@@ -35,7 +35,12 @@ import {
 } from '@/api/orders';
 import { attempt } from '../actions';
 import { useOrdersData } from '../hooks/use-orders';
-import { useLabRequestOpener, useRequestOpener } from '../ui-store';
+import {
+  clearOrderOpener,
+  useLabRequestOpener,
+  useOrderOpener,
+  useRequestOpener,
+} from '../ui-store';
 import type { OrderView, PharmacyOrder, ShoppingRequest } from '../types';
 import { ClosedRequestCard } from './closed-request-card';
 import { LabBookingsSection } from './lab-bookings-section';
@@ -73,6 +78,12 @@ export function OrdersView({ onAddExternal = openExternalRecord, onBookLab }: Or
     setView('requests');
     setRequestId(opener.requestId);
   }, [opener.nonce, opener.requestId]);
+
+  const { orderId: openOrderId } = useOrderOpener();
+  if (openOrderId && selectedId !== openOrderId) setSelectedId(openOrderId);
+  React.useEffect(() => {
+    if (openOrderId) clearOrderOpener();
+  }, [openOrderId]);
 
   const labOpener = useLabRequestOpener();
   React.useEffect(() => {

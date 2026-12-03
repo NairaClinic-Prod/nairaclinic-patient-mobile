@@ -13,3 +13,11 @@ export const showRequest = (requestId: string) =>
 // Asks the Orders tab to open one lab price request's replies.
 export const showLabRequest = (requestId: string) =>
   labStore.set((state) => ({ labRequestId: requestId, nonce: state.nonce + 1 }));
+
+const orderStore = createStore({ orderId: null as string | null });
+
+export const useOrderOpener = orderStore.useValue;
+export const clearOrderOpener = () => orderStore.set({ orderId: null });
+
+// Asks the Orders tab to switch to orders and open one order, e.g. to pay for it.
+export const showOrder = (orderId: string) => orderStore.set({ orderId });

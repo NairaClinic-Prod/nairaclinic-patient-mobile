@@ -139,6 +139,7 @@ export function TodoView({ onAddExternal }: TodoViewProps) {
                     <MedicationRow
                       key={med.id}
                       med={med}
+                      encounter={encounter}
                       compact
                       extra={
                         <DoneButton
@@ -156,6 +157,7 @@ export function TodoView({ onAddExternal }: TodoViewProps) {
                     <TestRow
                       key={test.id}
                       test={test}
+                      encounter={encounter}
                       compact
                       extra={
                         test.status === 'resulted' ? null : (

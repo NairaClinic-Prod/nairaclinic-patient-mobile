@@ -1,12 +1,16 @@
 import { openMakeOrder } from '@/features/make-order/store';
+import { showOrder } from '@/features/orders/ui-store';
+import { openReminderEditor } from '@/features/reminders/pending';
 import { ActionButton } from '@/components/shared/action-button';
 import { Text } from '@/components/ui/text';
-import { BellPlus, PackageCheck, Pill, ShoppingBag } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { BellPlus, BellRing, CreditCard, PackageCheck, ShoppingBag } from 'lucide-react-native';
 import * as React from 'react';
 import { DEFAULT_MED_NOTE, OWNED_NOTE } from '../constants';
-import { useMedicineOrderState, type MedicineOrderState } from '../order-state';
+import { orderKeyOf, useMedicineOrderState, type MedicineOrderState } from '../order-state';
+import { draftFromMedication, useMedicineReminderState } from '../reminder-state';
 import { askOwned } from '../store';
-import type { CareMedication } from '../types';
+import type { CareMedication, Encounter } from '../types';
 import {
   courseEnded,
   daysRemaining,
@@ -20,25 +24,52 @@ import { CareItemRow, type ItemTag } from './care-item-row';
 
 export type MedicationHandlers = {
   onOrder?: (meds: CareMedication[]) => void;
-  onRemind?: (med: CareMedication) => void;
+  onRemind?: (med: CareMedication, encounter: Encounter) => void;
 };
 
 type MedicationRowProps = {
   med: CareMedication;
+  encounter: Encounter;
   handlers?: MedicationHandlers;
   compact?: boolean;
   extra?: React.ReactNode;
 };
 
+// opens the Orders tab on the unpaid order so the patient can pay
+export function viewOrderPayment(orderId: string) {
+  router.navigate('/orders');
+  setTimeout(() => showOrder(orderId), 350);
+}
+
+export const remindAbout = (med: CareMedication, encounter: Encounter) =>
+  openReminderEditor(draftFromMedication(med, encounter));
+
 // the one tag a medicine shows, most urgent state first, each with the reason behind it
-export function medicationTag(med: CareMedication, orders: MedicineOrderState): ItemTag | null {
+export function medicationTag(
+  med: CareMedication,
+  encounter: Encounter,
+  orders: MedicineOrderState
+): ItemTag | null {
+  const key = orderKeyOf(med);
   if (med.state === 'owned')
-    return { tone: 'active', label: 'You have this medicine', reason: 'You told us you already have it.' };
+    return {
+      tone: 'active',
+      label: 'You have this medicine',
+      reason: 'You told us you already have it.',
+    };
   if (med.state === 'ordered')
-    return { tone: 'active', label: 'Ordered', reason: 'A pharmacy order has been placed for this medicine.' };
-  if (orders.isPaymentPending(med))
-    return { tone: 'pending', label: 'Payment pending', reason: 'An order is waiting for you to pay.' };
-  if (orders.isOpen(med))
+    return {
+      tone: 'active',
+      label: 'Ordered',
+      reason: 'A pharmacy order has been placed for this medicine.',
+    };
+  if (orders.pendingOrder(key))
+    return {
+      tone: 'pending',
+      label: 'Payment pending',
+      reason: 'An order is waiting for you to pay.',
+    };
+  if (orders.isOpen(key))
     return {
       tone: 'pending',
       label: 'Order in progress',
@@ -50,7 +81,7 @@ export function medicationTag(med: CareMedication, orders: MedicineOrderState): 
       label: 'Course ended',
       reason: 'The prescribed number of days is over, so there is nothing left to order.',
     };
-  if (!withinOrderWindow(med.startIso, 'medicine'))
+  if (!withinOrderWindow(encounter.dateIso, 'medicine'))
     return {
       tone: 'inactive',
       label: 'Order period passed',
@@ -65,39 +96,77 @@ export function medicationTag(med: CareMedication, orders: MedicineOrderState): 
   return { tone: 'info', label: 'Ready to order', reason: 'You can order this medicine now.' };
 }
 
-export function MedicationRow({ med, handlers, compact = false, extra }: MedicationRowProps) {
+export function MedicationRow({
+  med,
+  encounter,
+  handlers,
+  compact = false,
+  extra,
+}: MedicationRowProps) {
   const orders = useMedicineOrderState();
+  const reminderState = useMedicineReminderState();
   const instruction = med.instruction.trim() || DEFAULT_MED_NOTE;
   const note = compact || med.state === 'available' ? instruction : OWNED_NOTE;
   const ended = courseEnded(med);
-  const windowOpen = withinOrderWindow(med.startIso, 'medicine');
+  const windowOpen = withinOrderWindow(encounter.dateIso, 'medicine');
   const left = daysRemaining(med);
+  const key = orderKeyOf(med);
+  const pending = orders.pendingOrder(key);
 
-  const actions =
-    med.state !== 'available' ? (
-      <ActionButton
-        label="Set reminder"
-        icon={BellPlus}
-        onPress={() => handlers?.onRemind?.(med)}
-      />
-    ) : (
-      <>
-        {/* always shown; greyed out when the window has closed, the course ended or an order is open */}
+  let actions: React.ReactNode;
+  if (med.state !== 'available') {
+    const reminder = reminderState(med, encounter);
+    actions =
+      reminder === 'already-set' ? (
+        <ActionButton label="Reminder set" icon={BellRing} variant="outline" disabled />
+      ) : reminder === 'needs-medicine' ? (
         <ActionButton
-          label="Order"
-          icon={ShoppingBag}
-          disabled={!isOrderable(med) || !windowOpen || orders.isOpen(med)}
-          accessibilityLabel={windowOpen ? 'Order' : `Order. ${ORDER_CLOSED_HINT}`}
-          onPress={() =>
-            handlers?.onOrder
-              ? handlers.onOrder([med])
-              : openMakeOrder({
-                  kind: 'medication',
-                  sourceId: med.encounterId,
-                  names: [[med.name, med.strength].filter(Boolean).join(' ')],
-                })
-          }
+          label="Reminder after delivery"
+          icon={BellPlus}
+          variant="outline"
+          disabled
+          accessibilityLabel="Reminder after delivery. Set a reminder once your order arrives."
         />
+      ) : (
+        <ActionButton
+          label="Set reminder"
+          icon={BellPlus}
+          onPress={() => (handlers?.onRemind ?? remindAbout)(med, encounter)}
+        />
+      );
+  } else {
+    actions = (
+      <>
+        {pending ? (
+          <ActionButton
+            label="View payment status"
+            icon={CreditCard}
+            onPress={() => viewOrderPayment(pending)}
+          />
+        ) : (
+          // always shown; greyed out when the window has closed, the course ended or an order is open
+          <ActionButton
+            label="Order"
+            icon={ShoppingBag}
+            disabled={!isOrderable(med) || !windowOpen || orders.isOpen(key)}
+            accessibilityLabel={
+              !windowOpen
+                ? `Order. ${ORDER_CLOSED_HINT}`
+                : ended
+                  ? 'Order. This course has ended.'
+                  : 'Order'
+            }
+            onPress={() =>
+              handlers?.onOrder
+                ? handlers.onOrder([med])
+                : openMakeOrder({
+                    kind: 'medication',
+                    sourceId: med.encounterId,
+                    names: [[med.name, med.strength].filter(Boolean).join(' ')],
+                  })
+            }
+          />
+        )}
         {ended ? null : (
           <ActionButton
             label="I have this medicine"
@@ -108,6 +177,7 @@ export function MedicationRow({ med, handlers, compact = false, extra }: Medicat
         )}
       </>
     );
+  }
 
   return (
     <CareItemRow
@@ -121,7 +191,7 @@ export function MedicationRow({ med, handlers, compact = false, extra }: Medicat
           ) : null}
         </>
       }
-      tag={medicationTag(med, orders)}
+      tag={medicationTag(med, encounter, orders)}
       facts={[
         { label: 'Dose', value: med.dose },
         { label: 'Frequency', value: med.frequency },
