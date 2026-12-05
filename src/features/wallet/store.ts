@@ -4,11 +4,12 @@ import { createStore } from '@/lib/store';
 import * as React from 'react';
 import type { WalletEntry, WalletInfo } from './types';
 
-type Saved = { wallet: WalletInfo; coins: number; history: WalletEntry[]; savedAt: number };
+type Saved = { wallet: WalletInfo; coins: number; earnedCoins: number; history: WalletEntry[]; savedAt: number };
 
 const EMPTY: Saved = {
-  wallet: { balanceKobo: 0, accountNumber: '', accountName: '', bankName: '' },
+  wallet: { balanceKobo: 0, spendableKobo: 0, coinValueKobo: 0, accountNumber: '', accountName: '', bankName: '' },
   coins: 0,
+  earnedCoins: 0,
   history: [],
   savedAt: 0,
 };
@@ -34,12 +35,15 @@ export function useWallet() {
       wallet: account
         ? {
             balanceKobo: Number(account.balanceKobo) || 0,
+            spendableKobo: Number(account.spendableKobo ?? account.balanceKobo) || 0,
+            coinValueKobo: account.coinValueKobo ?? 0,
             accountNumber: account.account_number ?? '',
             accountName: account.account_name ?? '',
             bankName: account.bank_name ?? '',
           }
         : snapshot.wallet,
-      coins: dashboard.data?.metrics?.walletBalanceTokens ?? snapshot.coins,
+      coins: wallet.data?.wallet?.coins ?? dashboard.data?.metrics?.walletBalanceTokens ?? snapshot.coins,
+      earnedCoins: wallet.data?.wallet?.earnedCoins ?? snapshot.earnedCoins,
       history: history.data
         ? history.data.entries.map((row) => ({
             id: row.id,
@@ -62,6 +66,7 @@ export function useWallet() {
   return {
     wallet: data.wallet,
     coins: data.coins,
+    earnedCoins: Math.max(data.earnedCoins, data.coins),
     coinValueNgn: dashboard.data?.metrics?.walletBalanceNgn ?? 0,
     history: data.history,
     loading: wallet.isPending && !snapshot.savedAt,

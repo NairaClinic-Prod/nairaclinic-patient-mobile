@@ -1,5 +1,7 @@
 export type WalletInfo = {
   balanceKobo: number;
+  spendableKobo: number;
+  coinValueKobo: number;
   accountNumber: string;
   accountName: string;
   bankName: string;

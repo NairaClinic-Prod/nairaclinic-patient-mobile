@@ -56,7 +56,7 @@ function MonthTile({ label, kobo, tone }: { label: string; kobo: number; tone: '
 }
 
 export function WalletView() {
-  const { wallet, coins, coinValueNgn, history } = useWallet();
+  const { wallet, coins, earnedCoins, history } = useWallet();
   const start = new Date();
   start.setDate(1);
   start.setHours(0, 0, 0, 0);
@@ -73,9 +73,14 @@ export function WalletView() {
           <View>
             <Text className="text-[11px] font-semibold text-primary-foreground/80">Balance</Text>
             <BigNaira
-              kobo={wallet.balanceKobo}
+              kobo={wallet.spendableKobo}
               className="text-2xl leading-8 font-extrabold text-primary-foreground"
             />
+            {coins > 0 && wallet.coinValueKobo > 0 ? (
+              <Text className="text-[11px] text-primary-foreground/80">
+                {`${formatNaira(wallet.balanceKobo)} wallet + ${formatNaira(wallet.coinValueKobo)} from ${coins.toLocaleString('en-NG')} ${coins === 1 ? 'coin' : 'coins'}`}
+              </Text>
+            ) : null}
           </View>
           <View className="items-end">
             <Text className="text-[11px] text-primary-foreground/80">Account number</Text>
@@ -105,8 +110,8 @@ export function WalletView() {
         <Chip
           icon={Coins}
           label={
-            coinValueNgn > 0
-              ? `${coins.toLocaleString('en-NG')} coins ≈ ${formatNaira(Math.round(coinValueNgn * 100))}`
+            wallet.coinValueKobo > 0
+              ? `${coins.toLocaleString('en-NG')} coins ≈ ${formatNaira(wallet.coinValueKobo)}`
               : `${coins.toLocaleString('en-NG')} coins`
           }
           onPress={() => router.push('/refer')}
@@ -117,6 +122,24 @@ export function WalletView() {
           onPress={() => router.push('/payment-methods')}
         />
       </View>
+
+      <PressableScale
+        scaleTo={0.98}
+        role="button"
+        accessibilityLabel={`Total coins earned ${earnedCoins}. Earn more coins.`}
+        onPress={() => router.push('/refer')}
+        className="flex-row items-center gap-3 rounded-2xl bg-card p-3.5">
+        <View className="size-10 items-center justify-center rounded-full bg-secondary">
+          <Icon as={Coins} className="size-5 text-primary" />
+        </View>
+        <View className="flex-1">
+          <Text className="text-xs text-muted-foreground">Total coins earned</Text>
+          <Text className="text-xl font-extrabold">{earnedCoins.toLocaleString('en-NG')}</Text>
+          <Text className="text-xs text-muted-foreground">
+            {`${coins.toLocaleString('en-NG')} left to use${earnedCoins > coins ? ` · ${(earnedCoins - coins).toLocaleString('en-NG')} used` : ''}`}
+          </Text>
+        </View>
+      </PressableScale>
 
       <View className="flex-row gap-2.5">
         <MonthTile label="In this month" kobo={sum('in')} tone="in" />

@@ -36,7 +36,7 @@ function Faq({ question, answer }: { question: string; answer: string }) {
 export function ReferView() {
   const link = useReferralLink();
   const { code, shareUrl, joined } = link.data ?? { code: '', shareUrl: '', joined: 0 };
-  const { coins } = useWallet();
+  const { coins, earnedCoins } = useWallet();
 
   return (
     <View className="gap-5">
@@ -105,6 +105,10 @@ export function ReferView() {
             <Text className="text-xs text-muted-foreground">Coins in your wallet</Text>
           </View>
         </View>
+      </View>
+      <View className="-mt-2 flex-row items-center justify-between rounded-2xl bg-card px-3.5 py-3">
+        <Text className="text-xs text-muted-foreground">Total coins earned</Text>
+        <Text className="text-base font-extrabold">{earnedCoins.toLocaleString('en-NG')}</Text>
       </View>
 
       <View className="gap-4 rounded-2xl bg-card p-4">
