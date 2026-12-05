@@ -1,4 +1,4 @@
-import { callApi, type HandoverRequest } from '@/api/call';
+import { callApi, type CallStatsSample, type HandoverRequest } from '@/api/call';
 import { ApiError } from '@/api/client';
 import { consultationsApi } from '@/api/consultations';
 import { API_URL } from '@/lib/env';
@@ -26,6 +26,7 @@ import {
   type Tier,
   type Verdict,
 } from './quality';
+import { measureLine, networkHint, type LineTest } from './precheck';
 import { SEAT_MOVED, deviceLabel, seatId } from './seat';
 
 export type CallPhase =
@@ -56,6 +57,8 @@ const WAITING_POLL_MS = 3_000;
 const NOTICE_MS = 7_000;
 const REJOIN_DELAYS_MS = [1_000, 2_000, 4_000, 8_000, 10_000];
 const REJOIN_FOR_MS = 120_000;
+const STATS_FLUSH_MS = 15_000;
+const LINE_WAIT_MS = 4_000;
 
 type Stats = Record<string, number | undefined> | null | undefined;
 const num = (stats: Stats, key: string) => {
@@ -122,6 +125,7 @@ export function useCall(consultationId: string, displayName?: string) {
   const [handover, setHandover] = React.useState<HandoverRequest | null>(null);
   const [waitingRequest, setWaitingRequest] = React.useState<string | null>(null);
   const [doctorName, setDoctorName] = React.useState<string | null>(null);
+  const [line, setLine] = React.useState<LineTest | null | undefined>(undefined);
 
   const refs = React.useRef({
     joining: false,
@@ -146,6 +150,10 @@ export function useCall(consultationId: string, displayName?: string) {
     noticeId: 0,
     seatTaken: false,
     startTier: 'hd' as Tier,
+    linePromise: null as Promise<LineTest | null> | null,
+    statsEveryMs: 5_000,
+    lastStatAt: 0,
+    stats: [] as CallStatsSample[],
   });
   refs.current.online = network.online;
   const latest = React.useRef({
@@ -163,6 +171,35 @@ export function useCall(consultationId: string, displayName?: string) {
     const id = ++refs.current.noticeId;
     setNotices((list) => [...list.slice(-2), { id, text, tone }]);
     setTimeout(() => setNotices((list) => list.filter((item) => item.id !== id)), NOTICE_MS);
+  }, []);
+
+  // sends the readings gathered since the last send; a failed send drops them rather than piling up
+  const flushStats = React.useCallback(() => {
+    const state = refs.current;
+    if (!state.stats.length) return;
+    const samples = state.stats.splice(0, state.stats.length);
+    const hint = networkHint(network, undefined);
+    callApi
+      .stats(consultationId, {
+        platform: hint.platform,
+        networkType: hint.networkType,
+        cellularGen: hint.cellularGen,
+        device: deviceLabel(),
+        samples,
+      })
+      .catch(() => undefined);
+  }, [consultationId, network]);
+  const flushRef = React.useRef(flushStats);
+  flushRef.current = flushStats;
+
+  // the line test runs once, while the patient waits, and join reuses its answer
+  const testLine = React.useCallback(() => {
+    const state = refs.current;
+    if (!state.linePromise) {
+      state.linePromise = measureLine();
+      void state.linePromise.then(setLine);
+    }
+    return state.linePromise;
   }, []);
 
   const refreshUsers = React.useCallback(async () => {
@@ -196,6 +233,7 @@ export function useCall(consultationId: string, displayName?: string) {
 
   const stopCall = React.useCallback(
     async (end = false) => {
+      flushRef.current();
       refs.current.leaving = true;
       refs.current.connected = false;
       if (refs.current.rejoinTimer) clearTimeout(refs.current.rejoinTimer);
@@ -353,7 +391,12 @@ export function useCall(consultationId: string, displayName?: string) {
       try {
         const denied = await askPermissions();
         if (denied) throw new Error(denied);
+        const measured = await Promise.race([
+          testLine(),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), LINE_WAIT_MS)),
+        ]);
         const session = await callApi.token(consultationId, {
+          ...networkHint(network, measured),
           sessionId,
           device: deviceLabel(),
           ...(displayName ? { displayName } : {}),
@@ -361,7 +404,8 @@ export function useCall(consultationId: string, displayName?: string) {
         });
         state.seatTaken = Boolean(session.seatTakenOver);
         state.approved = null;
-        const start = quiet ? state.send.tier : firstTier(network);
+        if (session.quality?.statsEveryMs) state.statsEveryMs = session.quality.statsEveryMs;
+        const start = quiet ? state.send.tier : (session.quality?.startTier ?? firstTier(network));
         state.startTier = start;
         await zoom.joinSession({
           sessionName: session.topic,
@@ -373,7 +417,7 @@ export function useCall(consultationId: string, displayName?: string) {
             mute: !isAudioOnRef.current,
             autoAdjustSpeakerVolume: true,
           },
-          videoOptions: { localVideoOn: state.wantsVideo && start !== 'audio' && !network.slow },
+          videoOptions: { localVideoOn: state.wantsVideo && start !== 'audio' && start !== 'low' },
           sessionIdleTimeoutMins: 40,
         });
       } catch (failure) {
@@ -401,7 +445,7 @@ export function useCall(consultationId: string, displayName?: string) {
         state.joining = false;
       }
     },
-    [consultationId, displayName, network, scheduleRejoin, sessionId, zoom]
+    [consultationId, displayName, network, scheduleRejoin, sessionId, testLine, zoom]
   );
   latest.current.join = join;
   latest.current.scheduleRejoin = scheduleRejoin;
@@ -792,6 +836,23 @@ export function useCall(consultationId: string, displayName?: string) {
         const recv: Ladder = climb(state.recv, recvVerdict, now);
         if (recv.tier !== state.recv.tier) applyRecvTier(recv.tier, state.recv.tier);
         state.recv = recv;
+        if (now - state.lastStatAt >= state.statsEveryMs && state.stats.length < 30) {
+          state.lastStatAt = now;
+          state.stats.push({
+            atMs: now,
+            sendTier: send.tier,
+            recvTier: recv.tier,
+            sendP: shortSide(video, 'send') || undefined,
+            recvP: shortSide(video, 'recv') || undefined,
+            sendFps: num(video, 'sendFps') || undefined,
+            recvFps: num(video, 'recvFps') || undefined,
+            sendLossPct: num(audio, 'sendPacketLossAvg'),
+            recvLossPct: Math.max(num(audio, 'recvPacketLossAvg'), num(video, 'recvPacketLossAvg')),
+            latencyMs: Math.round(Math.max(num(audio, 'recvLatency'), num(audio, 'sendLatency'))),
+            jitterMs: Math.round(Math.max(num(audio, 'recvJitter'), num(audio, 'sendJitter'))),
+            audioOnly: state.audioOnly,
+          });
+        }
       } catch {
         // the next sample tries again
       }
@@ -802,6 +863,12 @@ export function useCall(consultationId: string, displayName?: string) {
       clearInterval(timer);
     };
   }, [applyRecvTier, applySendTier, phase, zoom]);
+
+  React.useEffect(() => {
+    if (phase !== 'connected') return;
+    const timer = setInterval(() => flushRef.current(), STATS_FLUSH_MS);
+    return () => clearInterval(timer);
+  }, [phase]);
 
   // the camera rests while the app is in the background; the call audio keeps going
   React.useEffect(() => {
@@ -877,6 +944,8 @@ export function useCall(consultationId: string, displayName?: string) {
     notices,
     handover,
     doctorName,
+    line,
+    testLine,
     online: network.online,
     slow: network.slow,
     join: () => join(),

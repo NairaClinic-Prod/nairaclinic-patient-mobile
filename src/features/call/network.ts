@@ -30,6 +30,7 @@ export function useDeviceNetwork() {
     // 2G and 3G can carry a call, but not a sharp picture: start with a light stream.
     slow: generation === '2g' || generation === '3g',
     kind: info.type,
+    generation: generation ?? null,
   };
 }
 

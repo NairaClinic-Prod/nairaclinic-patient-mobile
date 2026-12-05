@@ -109,6 +109,13 @@
           "faceIDPermission": "NairaClinic uses Face ID so you can open the app without typing your PIN."
         }
       ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "NairaClinic uses your camera so your doctor can see you during a video consultation.",
+          "recordAudioAndroid": false
+        }
+      ],
       "expo-sharing",
       "expo-document-picker",
       [

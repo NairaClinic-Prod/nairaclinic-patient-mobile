@@ -9,11 +9,12 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { useLocalSearchParams } from 'expo-router';
 import { Star } from 'lucide-react-native';
 import * as React from 'react';
-import { ActivityIndicator, TextInput, View } from 'react-native';
+import { ActivityIndicator, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCallChat, type ChatState } from '../chat';
 import { CallControls } from '../components/call-controls';
 import { ChatSheet } from '../components/chat-sheet';
+import { PreCallCheck } from '../components/pre-call-check';
 import { CallStatus, Notices } from '../components/status-bar';
 import { Reconnecting, SelfView, VideoStage } from '../components/video-stage';
 import { useCall, type CallState } from '../hooks';
@@ -60,9 +61,12 @@ function Waiting({ call }: { call: CallState }) {
   const name = call.doctorName ? drName(call.doctorName) : 'your doctor';
   return (
     <Page>
-      <View className="flex-1 items-center justify-center gap-5">
-        <View className="size-24 items-center justify-center rounded-full bg-white/10">
-          <Text className="text-3xl font-bold text-white">{initials(call.doctorName ?? '')}</Text>
+      <ScrollView
+        className="-mx-6 flex-1"
+        contentContainerClassName="items-center gap-5 px-6 pb-6"
+        showsVerticalScrollIndicator={false}>
+        <View className="size-20 items-center justify-center rounded-full bg-white/10">
+          <Text className="text-2xl font-bold text-white">{initials(call.doctorName ?? '')}</Text>
         </View>
         <View className="items-center gap-1.5">
           <Text className="text-[26px] font-semibold tracking-tight text-white">{`Waiting for ${name}`}</Text>
@@ -73,7 +77,8 @@ function Waiting({ call }: { call: CallState }) {
           </Text>
         </View>
         <ActivityIndicator color="#ffffff" />
-      </View>
+        <PreCallCheck call={call} />
+      </ScrollView>
       <ActionButton size="md" variant="outline" label="Leave" onPress={() => goToMain('/home')} />
     </Page>
   );
@@ -182,7 +187,10 @@ function InCall({ call, chat }: { call: CallState; chat: ChatState }) {
         <CallControls call={call} chat={chat} />
       </View>
       <SeatPrompt call={call} />
-      <ChatSheet chat={chat} doctorName={call.doctorName ? drName(call.doctorName) : 'Your doctor'} />
+      <ChatSheet
+        chat={chat}
+        doctorName={call.doctorName ? drName(call.doctorName) : 'Your doctor'}
+      />
     </View>
   );
 }

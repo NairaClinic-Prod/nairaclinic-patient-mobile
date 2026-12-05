@@ -1,5 +1,6 @@
-import { request } from '../client';
+import { request, requestFile } from '../client';
 import type {
+  CallStatsBody,
   CallToken,
   ChatMessage,
   HandoverDecision,
@@ -18,6 +19,17 @@ export const callApi = {
       body,
       timeoutMs: 25_000,
     }),
+
+  // Quality readings from the last few seconds of the call.
+  stats: (consultationId: string, body: CallStatsBody) =>
+    request<{ saved: number }>(`/consultations/${id(consultationId)}/video/stats`, {
+      body,
+      timeoutMs: 10_000,
+    }),
+
+  // Random bytes to time the download before joining.
+  probe: (kb: number) =>
+    requestFile(`/consultations/video/network-probe?kb=${kb}`, { timeoutMs: 8_000 }),
 
   // Keeps this device's seat alive. The reply says if the seat moved or another device is asking for it.
   presence: (consultationId: string, event: PresenceEvent, sessionId: string) =>

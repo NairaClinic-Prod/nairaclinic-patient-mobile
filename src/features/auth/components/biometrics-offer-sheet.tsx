@@ -39,12 +39,13 @@ export function BiometricsOfferSheet() {
     <Sheet
       open={open}
       onClose={closeBiometricsOffer}
+      showClose
       title={`Open with ${label} next time?`}
       subtitle={`Skip typing your PIN. NairaClinic locks itself after a minute away and opens with ${label}.`}
       footer={
-        <View className="gap-2">
-          {error ? <Text className="text-xs text-destructive">{error}</Text> : null}
-          <View className="flex-row gap-2">
+        <View className="gap-4 pt-4">
+          {error ? <Text className="text-center text-xs text-destructive">{error}</Text> : null}
+          <View className="flex-row gap-3">
             <ActionButton
               size="md"
               label="Not now"
@@ -56,16 +57,16 @@ export function BiometricsOfferSheet() {
             <ActionButton
               size="md"
               label={busy ? 'Waiting…' : `Turn on ${label}`}
-              className="flex-[2]"
+              className="flex-1"
               disabled={busy}
               onPress={turnOn}
             />
           </View>
         </View>
       }>
-      <View className="items-center py-2">
-        <View className="size-20 items-center justify-center rounded-full bg-secondary">
-          <Icon as={kind === 'face' ? ScanFace : Fingerprint} className="size-10 text-primary" />
+      <View className="items-center py-6">
+        <View className="size-24 items-center justify-center rounded-full bg-secondary">
+          <Icon as={kind === 'face' ? ScanFace : Fingerprint} className="size-12 text-primary" />
         </View>
       </View>
     </Sheet>
