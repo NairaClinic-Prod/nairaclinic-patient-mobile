@@ -47,7 +47,7 @@ export function PushHost() {
   }, [check, offering]);
 
   React.useEffect(() => {
-    if (!last || last.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
+    if (!last) return;
     const id = last.notification.request.identifier;
     if (handled.current === id) return;
     handled.current = id;

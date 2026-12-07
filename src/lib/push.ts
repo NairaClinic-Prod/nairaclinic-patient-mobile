@@ -16,6 +16,21 @@ Notifications.setNotificationHandler({
   }),
 });
 
+// the buttons under a notification; the ids match what the server sends as the category
+export async function registerPushCategories() {
+  const labels: Record<string, string> = {
+    patient_pay: 'Pay now',
+    patient_continue: 'Continue',
+    patient_reschedule: 'Pick a new time',
+    patient_view: 'View',
+  };
+  for (const [category, buttonTitle] of Object.entries(labels)) {
+    await Notifications.setNotificationCategoryAsync(category, [
+      { identifier: 'open', buttonTitle, options: { opensAppToForeground: true } },
+    ]).catch(() => undefined);
+  }
+}
+
 const device = createStore<{ token: string | null; askedAt: number }>(
   { token: null, askedAt: 0 },
   { persist: 'push-device', scope: 'device' }
@@ -39,6 +54,7 @@ export async function askForPush(): Promise<PushPermission> {
 // makes the Android channel, gets this phone's token and tells the server about it
 export async function registerPush(): Promise<boolean> {
   try {
+    await registerPushCategories();
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('default', {
         name: 'NairaClinic',
