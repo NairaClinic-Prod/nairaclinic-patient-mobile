@@ -446,6 +446,12 @@ export function LabCheckoutStep({ checkout }: { checkout: LabCheckout }) {
 
       <View className="gap-2 rounded-2xl border border-border bg-secondary/30 p-4">
         <Money label="Tests" value={priced.pricing.testsSubtotalKobo} />
+        {priced.pricing.discountKobo > 0 ? (
+          <Money
+            label={`Partner discount (${priced.pricing.discountPercent}% off)`}
+            value={-priced.pricing.discountKobo}
+          />
+        ) : null}
         {priced.pricing.collectionFeeKobo ? (
           <Money label="Home collection" value={priced.pricing.collectionFeeKobo} />
         ) : null}

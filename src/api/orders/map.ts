@@ -158,6 +158,8 @@ function toOffer(raw: RawOffer, items: RequestItem[]): PharmacyOffer {
     covers: raw.covers ?? counted,
     estimatedTotalKobo: raw.estimatedTotalKobo ?? 0,
     deliveryFeeKobo: raw.deliveryFeeKobo ?? 0,
+    discountKobo: raw.discountKobo ?? 0,
+    discountPercent: raw.discountPercent ?? 0,
     distanceMeters: raw.distanceMeters ?? null,
     etaMinutes: raw.etaMinutes ?? null,
     address: [address.address, address.city, address.state]

@@ -66,6 +66,8 @@ export type PharmacyOffer = {
   covers: number;
   estimatedTotalKobo: number;
   deliveryFeeKobo: number;
+  discountKobo: number;
+  discountPercent: number;
   distanceMeters: number | null;
   etaMinutes: number | null;
   address: string;
@@ -220,6 +222,8 @@ export type RawOffer = {
   serviceFeeKobo?: number;
   estimatedTotalKobo?: number;
   deliveryFeeKobo?: number;
+  discountKobo?: number;
+  discountPercent?: number;
   distanceMeters?: number | null;
   etaMinutes?: number | null;
   branchName?: string | null;

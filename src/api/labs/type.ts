@@ -67,6 +67,9 @@ export type LabQuote = {
   fees: { homeCollectionKobo: number; resultDeliveryKobo: number };
   pricing: {
     testsSubtotalKobo: number;
+    discountKobo: number;
+    discountPercent: number;
+    testsNetKobo: number;
     collectionFeeKobo: number;
     deliveryFeeKobo: number;
     serviceFeeKobo: number;

@@ -113,6 +113,14 @@ export function OfferCard({ offer, items, lowest, picked, disabled, onToggle }: 
 
       {offer.estimatedTotalKobo > 0 ? (
         <View className="border-border gap-0.5 border-t pt-2">
+          {offer.discountKobo > 0 ? (
+            <View className="flex-row justify-between">
+              <Text className="text-success text-[13px]">
+                {`Partner discount (${offer.discountPercent}% off)`}
+              </Text>
+              <Text className="text-success text-[13px] font-bold">{`−${formatNaira(offer.discountKobo)}`}</Text>
+            </View>
+          ) : null}
           <View className="flex-row justify-between">
             <Text className="text-muted-foreground text-[13px]">Total for what it has</Text>
             <Text className="text-[13px] font-bold">{formatNaira(offer.estimatedTotalKobo)}</Text>
