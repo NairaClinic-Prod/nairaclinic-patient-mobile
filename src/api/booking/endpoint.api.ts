@@ -121,7 +121,17 @@ export const bookingApi = {
 
   // What a general and a specialist consultation cost, as set by an admin, plus the service fee.
   smartQuote: () =>
-    request<SmartQuote>('/billing/smart-request-quote?type=video', { auth: 'none' }),
+    request<Partial<SmartQuote> & { rateNgn?: number; serviceFeeNgn: number }>(
+      '/billing/smart-request-quote?type=video',
+      { auth: 'none' }
+    ).then(
+      (reply): SmartQuote => ({
+        // an older API only sends one rate (rateNgn), which then applies to both kinds
+        generalNgn: reply.generalNgn ?? reply.rateNgn ?? 0,
+        specialistNgn: reply.specialistNgn ?? reply.rateNgn ?? 0,
+        serviceFeeNgn: reply.serviceFeeNgn,
+      })
+    ),
 
   // The admin's minimum notice before a booking, and the step it is rounded up to.
   timing: () => request<BookingTiming>('/consultations/booking-timing', { auth: 'none' }),
