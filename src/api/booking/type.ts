@@ -119,6 +119,9 @@ export type DoctorBooking = BookingRequest & {
 
 export type SmartCategory = 'general' | 'specialist';
 
+// what an admin set for each kind of consultation, and the service fee on top
+export type SmartQuote = { generalNgn: number; specialistNgn: number; serviceFeeNgn: number };
+
 export type SpecialtyOption = { slug: string; name: string };
 
 export type SmartBooking = BookingRequest & {

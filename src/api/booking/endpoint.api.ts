@@ -11,6 +11,7 @@ import type {
   DoctorSearchReply,
   RawSlot,
   SmartBooking,
+  SmartQuote,
   BookingRequest,
   SpecialtyOption,
 } from './type';
@@ -46,7 +47,7 @@ function toProfile(reply: DoctorReply, slug: string): DoctorProfile {
     videoRates: rates.filter((rate) => (rate.type ?? 'video') === 'video'),
     inPersonRates: practiceAddress ? rates.filter((rate) => rate.type === 'in_person') : [],
     practiceAddress,
-    serviceFeeNgn: serviceFeeNgn ?? 100,
+    serviceFeeNgn: serviceFeeNgn ?? 0,
     acceptingBookings: acceptingBookings ?? true,
   };
 }
@@ -117,6 +118,10 @@ export const bookingApi = {
     request<{ specialties: SpecialtyOption[] }>('/doctors/specialties', { auth: 'none' }).then(
       (reply) => reply.specialties
     ),
+
+  // What a general and a specialist consultation cost, as set by an admin, plus the service fee.
+  smartQuote: () =>
+    request<SmartQuote>('/billing/smart-request-quote?type=video', { auth: 'none' }),
 
   // The admin's minimum notice before a booking, and the step it is rounded up to.
   timing: () => request<BookingTiming>('/consultations/booking-timing', { auth: 'none' }),
