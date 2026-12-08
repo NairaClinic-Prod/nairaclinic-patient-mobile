@@ -6,19 +6,20 @@ import * as Haptics from 'expo-haptics';
 import * as React from 'react';
 import { HeartPulse, Stethoscope } from 'lucide-react-native';
 import { View } from 'react-native';
-import { useSpecialties, type SmartCategory } from '@/api/booking';
+import { useSmartQuote, useSpecialties, type SmartCategory } from '@/api/booking';
 import { bookingMessage, payForBooking, sendSmartRequest, toPhotos } from '../book';
 import { BookingSuccess } from '../components/booking-success';
 import { DetailsCard } from '../components/details-card';
 import { KindPicker, type KindOption } from '../components/kind-picker';
 import { PaymentOptions, usePayment } from '../components/payment-options';
+import { PriceSummary, totalOf } from '../components/price-summary';
 import { ScheduleSteps } from '../components/schedule-steps';
 import { SpecialtyField, specialtyName } from '../components/specialty-field';
 import { SMART_DURATION_MINS } from '../constants';
 import { useEarliestBooking } from '../earliest';
 import { useBookingIdentity } from '../identity';
 import type { PayChoice } from '../types';
-import { clock, longDay, requestDays } from '../utils';
+import { clock, longDay, naira, requestDays } from '../utils';
 
 const CATEGORY_OPTIONS: KindOption<SmartCategory>[] = [
   {
@@ -55,8 +56,15 @@ export function SmartRequestScreen() {
   const days = React.useMemo(() => requestDays(SMART_DURATION_MINS, earliest), [earliest]);
   const day = days.find((item) => item.key === dayKey);
   const slot = day?.slots.find((item) => item.id === slotId);
-  // The price is set by NairaClinic when the request is sent, so no total is shown up front.
-  const payment = usePayment(null, picked);
+  // The prices are set by NairaClinic admins; what is shown here is what is charged.
+  const quote = useSmartQuote().data;
+  const rateNgn = quote ? (category === 'specialist' ? quote.specialistNgn : quote.generalNgn) : null;
+  const total = quote && rateNgn !== null ? totalOf(rateNgn, quote.serviceFeeNgn, false) : null;
+  const payment = usePayment(total, picked);
+  const categoryOptions = CATEGORY_OPTIONS.map((option) => {
+    const price = quote ? (option.value === 'specialist' ? quote.specialistNgn : quote.generalNgn) : null;
+    return price === null ? option : { ...option, text: `${option.text} ${naira(price)}.` };
+  });
   const needsSpecialty = category === 'specialist' && !specialty;
   const missing = [
     ...(needsSpecialty ? ['Specialist'] : []),
@@ -163,7 +171,7 @@ export function SmartRequestScreen() {
         <View className="gap-3 rounded-2xl bg-card p-4">
           <Text className="text-[15px] font-bold">What kind of consultation?</Text>
           <KindPicker<SmartCategory>
-            options={CATEGORY_OPTIONS}
+            options={categoryOptions}
             value={category}
             onChange={(next) => {
               setCategory(next);
@@ -201,10 +209,21 @@ export function SmartRequestScreen() {
                 onPhotos={setPhotos}
               />
             </Reveal>
+            {quote && rateNgn !== null ? (
+              <PriceSummary
+                label={category === 'specialist' ? 'Specialist consultation' : 'General consultation'}
+                feeNgn={rateNgn}
+                serviceFeeNgn={quote.serviceFeeNgn}
+                included={false}
+                promo=""
+                onPromo={() => undefined}
+                allowPromo={false}
+              />
+            ) : null}
             <PaymentOptions payment={payment} onChoice={setPicked} />
             <Text className="px-1 text-center text-xs leading-4.5 text-muted-foreground">
-              The price is set when you send the request. Your wallet is used first, and you only
-              pay the rest. Approved doctors who match can then accept it and attend to you.
+              Your wallet is used first, and you only pay the rest. Approved doctors who match can
+              then accept your request and attend to you.
             </Text>
           </>
         ) : null}

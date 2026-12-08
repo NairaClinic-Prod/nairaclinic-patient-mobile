@@ -11,6 +11,7 @@ import type {
   DoctorSearchReply,
   RawSlot,
   SmartBooking,
+  SmartQuote,
   BookingRequest,
   SpecialtyOption,
 } from './type';
@@ -46,7 +47,7 @@ function toProfile(reply: DoctorReply, slug: string): DoctorProfile {
     videoRates: rates.filter((rate) => (rate.type ?? 'video') === 'video'),
     inPersonRates: practiceAddress ? rates.filter((rate) => rate.type === 'in_person') : [],
     practiceAddress,
-    serviceFeeNgn: serviceFeeNgn ?? 100,
+    serviceFeeNgn: serviceFeeNgn ?? 0,
     acceptingBookings: acceptingBookings ?? true,
   };
 }
@@ -116,6 +117,20 @@ export const bookingApi = {
   specialties: () =>
     request<{ specialties: SpecialtyOption[] }>('/doctors/specialties', { auth: 'none' }).then(
       (reply) => reply.specialties
+    ),
+
+  // What a general and a specialist consultation cost, as set by an admin, plus the service fee.
+  smartQuote: () =>
+    request<Partial<SmartQuote> & { rateNgn?: number; serviceFeeNgn: number }>(
+      '/billing/smart-request-quote?type=video',
+      { auth: 'none' }
+    ).then(
+      (reply): SmartQuote => ({
+        // an older API only sends one rate (rateNgn), which then applies to both kinds
+        generalNgn: reply.generalNgn ?? reply.rateNgn ?? 0,
+        specialistNgn: reply.specialistNgn ?? reply.rateNgn ?? 0,
+        serviceFeeNgn: reply.serviceFeeNgn,
+      })
     ),
 
   // The admin's minimum notice before a booking, and the step it is rounded up to.

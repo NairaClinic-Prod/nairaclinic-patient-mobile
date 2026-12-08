@@ -43,6 +43,13 @@ export const useSpecialties = () =>
     staleTime: 10 * 60_000,
   });
 
+export const useSmartQuote = () =>
+  useQuery({
+    queryKey: ['booking', 'smart-quote'] as const,
+    queryFn: bookingApi.smartQuote,
+    staleTime: 30_000,
+  });
+
 export const useBookingTiming = () =>
   useQuery({
     queryKey: ['booking', 'timing'] as const,
