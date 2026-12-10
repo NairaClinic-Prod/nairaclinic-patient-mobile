@@ -215,6 +215,7 @@ export type RawSearchResult = {
 export type RawBooking = {
   id: string;
   reference: string;
+  consultationId?: string | null;
   status:
     | 'pending_payment'
     | 'booked'

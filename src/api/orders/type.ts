@@ -1,5 +1,5 @@
 export type OrderStatus =
-  'new' | 'quoted' | 'accepted' | 'preparing' | 'ready' | 'completed' | 'declined' | 'cancelled';
+  'new' | 'quoted' | 'accepted' | 'preparing' | 'ready' | 'completed' | 'declined' | 'cancelled' | 'expired';
 
 export type OrderView = 'requests' | 'closed' | 'active' | 'history';
 
@@ -128,6 +128,7 @@ export type LabBooking = {
   id: string;
   reference: string;
   status: LabBookingStatus;
+  consultationId: string | null;
   labName: string;
   branchName: string;
   address: string;

@@ -52,6 +52,7 @@ export function toBooking(raw: RawBooking): LabBooking {
     id: raw.id,
     reference: raw.reference,
     status: raw.status,
+    consultationId: raw.consultationId ?? null,
     labName: raw.lab.name,
     branchName: raw.lab.branchName,
     address: raw.lab.address,

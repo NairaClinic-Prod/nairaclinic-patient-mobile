@@ -20,6 +20,7 @@ const EYEBROW: Record<OrderStatus, string> = {
   completed: 'Collected',
   declined: 'Not fulfilled',
   cancelled: 'Cancelled',
+  expired: 'Price expired',
 };
 
 const STEP_AT: Record<number, OrderStatus> = {
@@ -40,6 +41,7 @@ const CURRENT: Record<OrderStatus, number> = {
   completed: 7,
   declined: 0,
   cancelled: 0,
+  expired: 0,
 };
 
 function Steps({ order }: { order: PharmacyOrder }) {
@@ -142,7 +144,9 @@ export function OrderDetailSheet({
     setConfirming(startCancelling);
   }, [startCancelling, order?.id]);
 
-  const closedOut = order ? order.status === 'declined' || order.status === 'cancelled' : false;
+  const closedOut = order
+    ? order.status === 'declined' || order.status === 'cancelled' || order.status === 'expired'
+    : false;
   const delivery = order?.fulfilment === 'delivery';
   const canPay = order ? order.status === 'quoted' && order.totalKobo !== null : false;
   const where = order
@@ -335,12 +339,16 @@ export function OrderDetailSheet({
               <Text className="text-[13px] font-bold">
                 {order.status === 'declined'
                   ? 'The pharmacy declined this order'
-                  : 'You cancelled this request'}
+                  : order.status === 'expired'
+                    ? 'The price for this order expired'
+                    : 'You cancelled this request'}
               </Text>
               <Text className="text-muted-foreground text-xs leading-4.5">
                 {order.status === 'declined'
                   ? (order.declineReason ?? 'No reason given.')
-                  : 'No payment was taken.'}
+                  : order.status === 'expired'
+                    ? 'No payment was taken. You can place the order again.'
+                    : 'No payment was taken.'}
               </Text>
             </View>
           ) : (

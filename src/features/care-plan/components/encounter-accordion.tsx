@@ -23,7 +23,7 @@ import {
 } from 'lucide-react-native';
 import { ITEM_ENTER, ITEM_EXIT, LIST_LAYOUT } from '@/lib/motion';
 import * as React from 'react';
-import { Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import Animated, {
   ReduceMotion,
   useAnimatedStyle,
@@ -31,8 +31,8 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 import { ISSUED_BY } from '../constants';
-import type { CarePlanTab, Encounter } from '../types';
-import { formatDate, isOrderable, plural, withinOrderWindow } from '../utils';
+import type { CareMedication, CarePlanTab, Encounter } from '../types';
+import { formatDate, isOrderable, ORDER_CLOSED_HINT, plural, withinOrderWindow } from '../utils';
 import { orderKeyOf, useMedicineOrderState } from '../order-state';
 import { useMedicineReminderState } from '../reminder-state';
 import {
@@ -85,6 +85,86 @@ type EncounterAccordionProps = {
   onToggle: (id: string) => void;
   handlers?: EncounterHandlers;
 };
+
+// orders only what can still be ordered: open, delivered, and paid-for medicines stay out
+function EncounterOrderButton({
+  encounter,
+  orderable,
+  handlers,
+}: {
+  encounter: Encounter;
+  orderable: CareMedication[];
+  handlers?: Pick<MedicationHandlers, 'onOrder'>;
+}) {
+  const orders = useMedicineOrderState();
+  const actionable = orderable.filter((med) => {
+    const key = orderKeyOf(med);
+    return !orders.isOpen(key) && !orders.isDelivered(key) && !orders.pendingOrder(key);
+  });
+  const windowOpen = withinOrderWindow(encounter.dateIso, 'medicine');
+  const allGone = orderable.length > 0 && actionable.length === 0;
+  const blocked = actionable.length === 0 || !windowOpen;
+  const reason = allGone
+    ? 'Every medicine here is already ordered, delivered, or being paid for.'
+    : !windowOpen
+      ? ORDER_CLOSED_HINT
+      : undefined;
+  return (
+    <ActionButton
+      label="Order medicines"
+      icon={ShoppingBag}
+      accessibilityLabel={blocked && reason ? `Order medicines. ${reason}` : 'Order medicines'}
+      className={blocked ? 'opacity-45' : undefined}
+      onPress={() => {
+        if (blocked) {
+          if (reason) Alert.alert('Why can’t I order this?', reason);
+          return;
+        }
+        if (handlers?.onOrder) handlers.onOrder(actionable);
+        else
+          openMakeOrder({
+            kind: 'medication',
+            sourceId: encounter.id,
+            names: actionable.map((med) => [med.name, med.strength].filter(Boolean).join(' ')),
+          });
+      }}
+    />
+  );
+}
+
+// a deactivated order button explains why when tapped
+function EncounterTestsButton({
+  encounter,
+  handlers,
+}: {
+  encounter: Encounter;
+  handlers?: { onOrderTests?: (encounter: Encounter) => void };
+}) {
+  const windowOpen = withinOrderWindow(encounter.dateIso, 'test');
+  const anyAwaiting = encounter.tests.some((test) => test.status !== 'resulted');
+  const blocked = !windowOpen || !anyAwaiting;
+  const reason = !windowOpen
+    ? 'Tests can only be ordered for 2 months after the consultation.'
+    : !anyAwaiting
+      ? 'All tests here already have results.'
+      : undefined;
+  return (
+    <ActionButton
+      label="Order tests"
+      icon={ShoppingBag}
+      accessibilityLabel={blocked && reason ? `Order tests. ${reason}` : 'Order tests'}
+      className={blocked ? 'opacity-45' : undefined}
+      onPress={() => {
+        if (blocked) {
+          if (reason) Alert.alert('Why can’t I order this?', reason);
+          return;
+        }
+        if (handlers?.onOrderTests) handlers.onOrderTests(encounter);
+        else openMakeOrder({ kind: 'lab', sourceId: encounter.id });
+      }}
+    />
+  );
+}
 
 export function EncounterAccordion({
   encounters,
@@ -211,25 +291,10 @@ export function EncounterAccordion({
                             onPress={() => viewOrderPayment(pendingOrder)}
                           />
                         ) : (
-                          <ActionButton
-                            label="Order medicines"
-                            icon={ShoppingBag}
-                            disabled={
-                              !orderable.length ||
-                              !withinOrderWindow(encounter.dateIso, 'medicine') ||
-                              orders.isOpen(prescriptionKey)
-                            }
-                            onPress={() =>
-                              handlers?.onOrder
-                                ? handlers.onOrder(orderable)
-                                : openMakeOrder({
-                                    kind: 'medication',
-                                    sourceId: encounter.id,
-                                    names: orderable.map((med) =>
-                                      [med.name, med.strength].filter(Boolean).join(' ')
-                                    ),
-                                  })
-                            }
+                          <EncounterOrderButton
+                            encounter={encounter}
+                            orderable={orderable}
+                            handlers={handlers}
                           />
                         )}
                         <PdfButton
@@ -269,19 +334,7 @@ export function EncounterAccordion({
                     count={encounter.tests.length}
                     actions={
                       <>
-                        <ActionButton
-                          label="Order tests"
-                          icon={ShoppingBag}
-                          disabled={
-                            !withinOrderWindow(encounter.dateIso, 'test') ||
-                            !encounter.tests.some((test) => test.status !== 'resulted')
-                          }
-                          onPress={() =>
-                            handlers?.onOrderTests
-                              ? handlers.onOrderTests(encounter)
-                              : openMakeOrder({ kind: 'lab', sourceId: encounter.id })
-                          }
-                        />
+                        <EncounterTestsButton encounter={encounter} handlers={handlers} />
                         <PdfButton
                           pdfKey={pdfKeys.tests(encounter.id)}
                           label="Download test form"

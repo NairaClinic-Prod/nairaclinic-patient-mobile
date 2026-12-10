@@ -5,7 +5,7 @@ export const VIEW_STATUSES: Record<OrderView, readonly OrderStatus[]> = {
   requests: ['new', 'quoted', 'accepted'],
   active: ['preparing', 'ready'],
   history: ['completed'],
-  closed: ['declined', 'cancelled'],
+  closed: ['declined', 'cancelled', 'expired'],
 };
 
 export const VIEWS: { value: OrderView; label: string }[] = [
@@ -44,6 +44,7 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   completed: 'Collected',
   declined: 'Declined',
   cancelled: 'Cancelled',
+  expired: 'Expired',
 };
 
 export const OPEN_STATUSES: readonly OrderStatus[] = [

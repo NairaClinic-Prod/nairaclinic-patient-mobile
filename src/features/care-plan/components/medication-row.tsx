@@ -6,6 +6,7 @@ import { Text } from '@/components/ui/text';
 import { router } from 'expo-router';
 import { BellPlus, BellRing, CreditCard, PackageCheck, ShoppingBag } from 'lucide-react-native';
 import * as React from 'react';
+import { Alert } from 'react-native';
 import { DEFAULT_MED_NOTE, OWNED_NOTE } from '../constants';
 import { orderKeyOf, useMedicineOrderState, type MedicineOrderState } from '../order-state';
 import { draftFromMedication, useMedicineReminderState } from '../reminder-state';
@@ -75,6 +76,12 @@ export function medicationTag(
       label: 'Order in progress',
       reason: 'An order for this prescription is still open with a pharmacy.',
     };
+  if (orders.isDelivered(key))
+    return {
+      tone: 'inactive',
+      label: 'Collected',
+      reason: 'This prescription was already collected, so it can’t be ordered again.',
+    };
   if (courseEnded(med))
     return {
       tone: 'inactive',
@@ -113,6 +120,20 @@ export function MedicationRow({
   const key = orderKeyOf(med);
   const pending = orders.pendingOrder(key);
 
+  const open = orders.isOpen(key);
+  const delivered = orders.isDelivered(key);
+  const blocked = !isOrderable(med) || !windowOpen;
+  const deactivatedReason = open
+    ? 'An order for this prescription is still open with a pharmacy.'
+    : delivered
+      ? 'This prescription was already collected, so it can’t be ordered again.'
+      : !windowOpen
+        ? ORDER_CLOSED_HINT
+        : ended
+          ? 'This course has ended.'
+          : "It was not added from a prescription, so it can't be ordered here.";
+  const deactivated = open || delivered || blocked;
+
   let actions: React.ReactNode;
   if (med.state !== 'available') {
     const reminder = reminderState(med, encounter);
@@ -144,27 +165,25 @@ export function MedicationRow({
             onPress={() => viewOrderPayment(pending)}
           />
         ) : (
-          // always shown; greyed out when the window has closed, the course ended or an order is open
+          // the button always shows; a deactivated one explains why when tapped
           <ActionButton
             label="Order"
             icon={ShoppingBag}
-            disabled={!isOrderable(med) || !windowOpen || orders.isOpen(key)}
-            accessibilityLabel={
-              !windowOpen
-                ? `Order. ${ORDER_CLOSED_HINT}`
-                : ended
-                  ? 'Order. This course has ended.'
-                  : 'Order'
-            }
-            onPress={() =>
-              handlers?.onOrder
-                ? handlers.onOrder([med])
-                : openMakeOrder({
-                    kind: 'medication',
-                    sourceId: med.encounterId,
-                    names: [[med.name, med.strength].filter(Boolean).join(' ')],
-                  })
-            }
+            accessibilityLabel={deactivated ? `Order. ${deactivatedReason}` : 'Order'}
+            className={deactivated ? 'opacity-45' : undefined}
+            onPress={() => {
+              if (deactivated) {
+                Alert.alert('Why can’t I order this?', deactivatedReason);
+                return;
+              }
+              if (handlers?.onOrder) handlers.onOrder([med]);
+              else
+                openMakeOrder({
+                  kind: 'medication',
+                  sourceId: med.encounterId,
+                  names: [[med.name, med.strength].filter(Boolean).join(' ')],
+                });
+            }}
           />
         )}
         {ended ? null : (
