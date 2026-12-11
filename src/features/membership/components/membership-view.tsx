@@ -225,7 +225,7 @@ export function MembershipView() {
                   Your wallet pays first. A saved card covers anything left.
                 </Text>
               </View>
-              {quote.data && quote.data.amountDueKobo > 0 ? (
+              {quote.data && quote.data.kind !== 'downgrade_scheduled' ? (
                 <View className="gap-1.5 border-t border-border pt-2.5">
                   <View className="flex-row items-center justify-between">
                     <Text className="text-[13px] text-muted-foreground">{paying.name}</Text>
@@ -245,6 +245,16 @@ export function MembershipView() {
                     <View className="flex-row items-center justify-between">
                       <Text className="text-[13px] text-muted-foreground">Service fee</Text>
                       <Text className="text-[13px]">{formatNaira(quote.data.serviceFeeKobo)}</Text>
+                    </View>
+                  ) : null}
+                  {(quote.data.walletCreditKobo ?? 0) > 0 ? (
+                    <View className="flex-row items-center justify-between">
+                      <Text className="text-[13px] text-muted-foreground">
+                        Unused credit added to your wallet
+                      </Text>
+                      <Text className="text-[13px] text-primary">
+                        +{formatNaira(quote.data.walletCreditKobo ?? 0)}
+                      </Text>
                     </View>
                   ) : null}
                 </View>

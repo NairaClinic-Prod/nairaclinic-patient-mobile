@@ -40,6 +40,7 @@ export type MembershipQuote = {
   serviceFeeKobo: number;
   priceKobo?: number;
   creditKobo?: number;
+  walletCreditKobo?: number;
 };
 
 export type MembershipCheckoutReply = {
