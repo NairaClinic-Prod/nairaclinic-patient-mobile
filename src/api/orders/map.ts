@@ -81,7 +81,7 @@ export function toOrder(raw: RawOrder): PharmacyOrder {
 }
 
 const requestStatus = (status?: string): ShoppingRequest['status'] =>
-  status === 'expired' ? 'expired' : status === 'cancelled' ? 'cancelled' : 'open';
+  status === 'expired' ? 'expired' : status === 'closed' ? 'closed' : status === 'cancelled' ? 'cancelled' : 'open';
 
 // The list gives the basics of each request. The pharmacy replies come from the full request.
 export function toOpenRequest(raw: RawOpenRequest): ShoppingRequest {

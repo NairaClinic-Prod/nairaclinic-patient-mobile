@@ -10,6 +10,7 @@ type ClosedRequestCardProps = { request: ShoppingRequest; onOpen: () => void };
 
 export function ClosedRequestCard({ request, onOpen }: ClosedRequestCardProps) {
   const expired = request.status === 'expired';
+  const timedOut = request.status === 'closed';
   const names = request.items.map(medicineLine);
 
   return (
@@ -22,15 +23,17 @@ export function ClosedRequestCard({ request, onOpen }: ClosedRequestCardProps) {
           {`Requested ${formatWhen(request.createdAt)}`}
         </Text>
       </View>
-      <StatusPill tone="inactive">{expired ? 'Expired' : 'Cancelled'}</StatusPill>
+      <StatusPill tone="inactive">{expired ? 'Expired' : timedOut ? 'Closed' : 'Cancelled'}</StatusPill>
       <Text className="text-[13px] leading-5">
         {`${names.slice(0, MEDICINES_SHOWN).join(' · ')}${names.length > MEDICINES_SHOWN ? ' …' : ''}`}
       </Text>
       <View className="border-border gap-3 border-t pt-3">
         <Text className="text-muted-foreground text-[13px] leading-5">
           {expired
-            ? 'No pharmacy replied in time, so this request closed. You can make a new order any time.'
-            : 'You cancelled this request.'}
+            ? 'This prescription is past its one-month order window.'
+            : timedOut
+              ? 'No pharmacy replied in time, so this request closed. You can make a new order any time.'
+              : 'You cancelled this request.'}
         </Text>
         <ActionButton size="md" label="View request" onPress={onOpen} />
       </View>

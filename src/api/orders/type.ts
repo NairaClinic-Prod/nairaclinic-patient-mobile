@@ -89,7 +89,7 @@ export type ShoppingRequest = {
   id: string;
   reference: string;
   createdAt: string;
-  status: 'open' | 'expired' | 'cancelled';
+  status: 'open' | 'closed' | 'expired' | 'cancelled';
   fulfilment: 'pickup' | 'delivery';
   area: string | null;
   items: RequestItem[];

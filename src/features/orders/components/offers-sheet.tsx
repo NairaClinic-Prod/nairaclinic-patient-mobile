@@ -62,7 +62,7 @@ function copyFor(request: ShoppingRequest) {
       : `Delivery to ${request.area ?? 'your address'}`;
   const base = `${request.reference} · ${plural(open.length || request.items.length, 'medicine')} · ${where}.`;
 
-  if (request.status === 'expired') {
+  if (request.status === 'closed' || request.status === 'expired') {
     return {
       eyebrow: 'Request closed',
       title: 'No pharmacy replied in time.',
@@ -562,7 +562,7 @@ export function OffersSheet({
         request ? (
           <View className="gap-3">
             <Text className="text-muted-foreground text-xs leading-4.5">
-              {request.status === 'expired'
+              {request.status === 'closed' || request.status === 'expired'
                 ? 'No pharmacy replied in time, so this request closed. Make a new order any time.'
                 : closed
                   ? 'This request is closed.'
