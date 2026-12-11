@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 import { Check, HeartPulse, Wallet } from 'lucide-react-native';
 import * as React from 'react';
 import { Alert, Linking, View } from 'react-native';
-import { PLAN_AUDIENCES } from '../constants';
+import { PLAN_AUDIENCES, RECOMMENDED_PLAN_BY_AUDIENCE } from '../constants';
 import { cancelRenewal, useMembership } from '../store';
 import type { MembershipTier, PlanAudience } from '../types';
 
@@ -194,11 +194,11 @@ export function MembershipView() {
           {current ? 'Upgrade your plan' : 'Choose a plan'}
         </Text>
         {shown.length ? (
-          shown.map((tier, index) => (
+          shown.map((tier) => (
             <TierCard
               key={tier.id}
               tier={tier}
-              featured={!tier.contact && shown.length > 1 && index === 0}
+              featured={RECOMMENDED_PLAN_BY_AUDIENCE[tier.audience] === tier.id}
               onChoose={setPaying}
             />
           ))
@@ -225,9 +225,35 @@ export function MembershipView() {
                   Your wallet pays first. A saved card covers anything left.
                 </Text>
               </View>
+              {quote.data && quote.data.amountDueKobo > 0 ? (
+                <View className="gap-1.5 border-t border-border pt-2.5">
+                  <View className="flex-row items-center justify-between">
+                    <Text className="text-[13px] text-muted-foreground">{paying.name}</Text>
+                    <Text className="text-[13px]">
+                      {formatNaira(quote.data.priceKobo ?? paying.priceNgn! * 100)}
+                    </Text>
+                  </View>
+                  {(quote.data.creditKobo ?? 0) > 0 ? (
+                    <View className="flex-row items-center justify-between">
+                      <Text className="text-[13px] text-muted-foreground">
+                        Credit from your current plan
+                      </Text>
+                      <Text className="text-[13px]">-{formatNaira(quote.data.creditKobo ?? 0)}</Text>
+                    </View>
+                  ) : null}
+                  {quote.data.serviceFeeKobo > 0 ? (
+                    <View className="flex-row items-center justify-between">
+                      <Text className="text-[13px] text-muted-foreground">Service fee</Text>
+                      <Text className="text-[13px]">{formatNaira(quote.data.serviceFeeKobo)}</Text>
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
               <View className="flex-row items-baseline justify-between">
                 <Text className="text-[13px] text-muted-foreground">Due today</Text>
-                <Text className={cn('text-xl font-extrabold')}>{formatNaira(dueToday)}</Text>
+                <Text className={cn('text-xl font-extrabold')}>
+                  {quote.isLoading ? '…' : formatNaira(dueToday)}
+                </Text>
               </View>
             </View>
             {problem ? (
@@ -246,9 +272,9 @@ export function MembershipView() {
               />
               <ActionButton
                 size="md"
-                label={busy ? 'Starting…' : `Pay ${formatNaira(dueToday)}`}
+                label={busy ? 'Starting…' : quote.isLoading ? 'Loading…' : `Pay ${formatNaira(dueToday)}`}
                 className="flex-[1.6]"
-                disabled={busy}
+                disabled={busy || quote.isLoading}
                 onPress={pay}
               />
             </View>

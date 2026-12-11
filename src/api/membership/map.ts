@@ -21,8 +21,15 @@ export function toCurrentPlan(me: {
   if (!subscription) return null;
   return {
     tierId: subscription.plan.id,
-    includedVisits: subscription.usage?.includedGpConsultations ?? 0,
-    usedVisits: subscription.usage?.usedGpConsultations ?? 0,
+    // specialist plans carry no GP allowance, so show the allowance that applies
+    includedVisits:
+      (subscription.usage?.includedGpConsultations ?? 0) > 0
+        ? (subscription.usage?.includedGpConsultations ?? 0)
+        : (subscription.usage?.includedSpecialistConsultations ?? 0),
+    usedVisits:
+      (subscription.usage?.includedGpConsultations ?? 0) > 0
+        ? (subscription.usage?.usedGpConsultations ?? 0)
+        : (subscription.usage?.usedSpecialistConsultations ?? 0),
     activeUntil: billing?.endsAtUtc ?? subscription.currentPeriodEndUtc,
     renewalCancelled: billing ? !billing.autoRenew : (subscription.cancelAtPeriodEnd ?? true),
   };

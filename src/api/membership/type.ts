@@ -1,4 +1,4 @@
-export type PlanAudience = 'individual' | 'family' | 'enterprise';
+export type PlanAudience = 'individual' | 'family' | 'specialist' | 'enterprise';
 
 // A plan on the pricing page, as the server sends it.
 export type RawPlan = {
@@ -38,6 +38,8 @@ export type MembershipQuote = {
   kind: 'purchase' | 'upgrade' | 'downgrade_scheduled' | 'renewal';
   amountDueKobo: number;
   serviceFeeKobo: number;
+  priceKobo?: number;
+  creditKobo?: number;
 };
 
 export type MembershipCheckoutReply = {
@@ -50,7 +52,16 @@ export type MembershipCheckoutReply = {
 export type RawMembershipMe = {
   subscription: {
     plan: { id: string };
-    usage: { includedGpConsultations: number; usedGpConsultations: number } | null;
+    usage: {
+      includedGpConsultations: number;
+      usedGpConsultations: number;
+      includedSpecialistConsultations?: number;
+      usedSpecialistConsultations?: number;
+      remainingSpecialistConsultations?: number;
+      includedInPersonVisits?: number;
+      usedInPersonVisits?: number;
+      remainingInPersonVisits?: number;
+    } | null;
     currentPeriodEndUtc: string;
     cancelAtPeriodEnd: boolean;
     role: string;
