@@ -22,7 +22,9 @@ export type CareTeamMember = {
   photoUrl: string | null;
   bookingSlug: string | null;
   addedByPatient: boolean;
-  kind?: 'nairaclinic';
+  // the NairaClinic doctor, or a Specialist plan card ("nairaclinic:<slug>", "nairaclinic:in-person")
+  kind?: 'nairaclinic' | 'specialty';
+  specialtySlug?: string | null;
 };
 
 export type DashboardResponse = {

@@ -14,6 +14,7 @@ import { View } from 'react-native';
 import type { OrderStatus, PharmacyOffer, RequestOrder, ShoppingRequest } from '../types';
 import {
   OPEN_ITEM_STATUSES,
+  canReorderRequest,
   formatDay,
   formatNaira,
   formatWhen,
@@ -22,6 +23,7 @@ import {
   quoteFor,
 } from '../utils';
 import { OfferCard } from './offer-card';
+import { PaySheet, type PayLine } from '@/features/payment/pay-sheet';
 
 const RECENT = 3;
 
@@ -62,11 +64,18 @@ function copyFor(request: ShoppingRequest) {
       : `Delivery to ${request.area ?? 'your address'}`;
   const base = `${request.reference} · ${plural(open.length || request.items.length, 'medicine')} · ${where}.`;
 
-  if (request.status === 'closed' || request.status === 'expired') {
+  if (request.status === 'expired') {
+    return {
+      eyebrow: 'Request expired',
+      title: 'This request is past its order window.',
+      text: base,
+    };
+  }
+  if (request.status === 'closed') {
     return {
       eyebrow: 'Request closed',
       title: 'No pharmacy replied in time.',
-      text: `${base} Make a new order any time.`,
+      text: `${base} Tap Reorder to send it again.`,
     };
   }
   if (request.status === 'cancelled') {
@@ -98,7 +107,7 @@ function Section({
     <View className="gap-3">
       <View className="gap-0.5">
         <Text className="text-base font-extrabold">{title}</Text>
-        {text ? <Text className="text-muted-foreground text-xs leading-4.5">{text}</Text> : null}
+        {text ? <Text className="text-xs leading-4.5 text-muted-foreground">{text}</Text> : null}
       </View>
       {children}
     </View>
@@ -117,20 +126,20 @@ function YourOrders({
       {orders.map((order) => {
         const pill = ORDER_PILL[order.status];
         return (
-          <View key={order.id} className="border-border gap-3 rounded-2xl border p-4">
+          <View key={order.id} className="gap-3 rounded-2xl border border-border p-4">
             <View className="flex-row items-center gap-3">
-              <View className="bg-secondary size-11 items-center justify-center rounded-xl">
-                <Icon as={Store} className="text-primary size-5" />
+              <View className="size-11 items-center justify-center rounded-xl bg-secondary">
+                <Icon as={Store} className="size-5 text-primary" />
               </View>
               <View className="min-w-0 flex-1 gap-1">
                 <View className="flex-row flex-wrap items-center gap-2">
                   <Text className="text-[15px] font-bold">{order.pharmacyName}</Text>
                   {pill ? <StatusPill tone={pill.tone}>{pill.label}</StatusPill> : null}
                 </View>
-                <Text className="text-muted-foreground text-[13px] leading-4.5">
+                <Text className="text-[13px] leading-4.5 text-muted-foreground">
                   {(ORDER_LINE[order.status] ?? (() => order.status))(order)}
                 </Text>
-                <Text className="text-muted-foreground text-xs">
+                <Text className="text-xs text-muted-foreground">
                   {[order.reference, order.totalKobo ? formatNaira(order.totalKobo) : null]
                     .filter(Boolean)
                     .join(' · ')}
@@ -171,26 +180,26 @@ function Timeline({ request }: { request: ShoppingRequest }) {
             scaleTo={0.96}
             role="button"
             onPress={() => setAll((current) => !current)}>
-            <Text className="text-primary text-[13px] font-semibold">
+            <Text className="text-[13px] font-semibold text-primary">
               {all ? 'Show less' : `Show all activity (${entries.length})`}
             </Text>
           </PressableScale>
         ) : null}
       </View>
-      <View className="border-border gap-4 rounded-2xl border p-4">
+      <View className="gap-4 rounded-2xl border border-border p-4">
         {shown.map((entry, index) => (
           <View key={`${entry.at}-${index}`} className="flex-row gap-3">
             <View className={cn('mt-1.5 size-2.5 rounded-full', DOT[entry.tone])} />
             <View className="min-w-0 flex-1">
               <Text className="text-[13px] leading-5">{entry.text}</Text>
-              <Text className="text-muted-foreground text-xs">{formatWhen(entry.at)}</Text>
+              <Text className="text-xs text-muted-foreground">{formatWhen(entry.at)}</Text>
             </View>
           </View>
         ))}
         {pending ? (
           <View className="flex-row gap-3">
-            <View className="bg-primary mt-1.5 size-2.5 rounded-full" />
-            <Text className="text-primary flex-1 text-[13px] font-semibold">{pending}</Text>
+            <View className="mt-1.5 size-2.5 rounded-full bg-primary" />
+            <Text className="flex-1 text-[13px] font-semibold text-primary">{pending}</Text>
           </View>
         ) : null}
       </View>
@@ -212,7 +221,7 @@ function Medicines({
     request.offers.some((offer) => hasLine(offer, item));
 
   return (
-    <View className="border-border rounded-2xl border">
+    <View className="rounded-2xl border border-border">
       <PressableScale
         scaleTo={0.99}
         role="button"
@@ -222,11 +231,11 @@ function Medicines({
         <Text className="text-[13px] font-bold">{`Your medicines (${request.items.length})`}</Text>
         <Icon
           as={ChevronDown}
-          className={cn('text-muted-foreground size-4', expanded && 'rotate-180')}
+          className={cn('size-4 text-muted-foreground', expanded && 'rotate-180')}
         />
       </PressableScale>
       {expanded ? (
-        <View className="border-border border-t px-4">
+        <View className="border-t border-border px-4">
           {request.items.map((item, index) => {
             const state =
               item.status === 'ordered'
@@ -241,7 +250,7 @@ function Medicines({
                 key={item.id}
                 className={cn(
                   'flex-row items-center justify-between gap-3 py-3',
-                  index > 0 && 'border-border border-t'
+                  index > 0 && 'border-t border-border'
                 )}>
                 <View className="min-w-0 flex-1">
                   <Text
@@ -251,7 +260,7 @@ function Medicines({
                     )}>
                     {item.name}
                   </Text>
-                  <Text className="text-muted-foreground text-xs">
+                  <Text className="text-xs text-muted-foreground">
                     {`Quantity ${item.quantity}${item.brand ? ` · ${item.brand} only` : ''}`}
                   </Text>
                 </View>
@@ -267,13 +276,13 @@ function Medicines({
                         scaleTo={0.96}
                         role="button"
                         onPress={() => onItem(item.id, 'ask_again')}>
-                        <Text className="text-primary text-xs font-semibold">Ask again</Text>
+                        <Text className="text-xs font-semibold text-primary">Ask again</Text>
                       </PressableScale>
                       <PressableScale
                         scaleTo={0.96}
                         role="button"
                         onPress={() => onItem(item.id, 'cancel')}>
-                        <Text className="text-muted-foreground text-xs font-semibold">Remove</Text>
+                        <Text className="text-xs font-semibold text-muted-foreground">Remove</Text>
                       </PressableScale>
                     </View>
                   ) : null}
@@ -303,6 +312,7 @@ export type OrderChoice = {
   pharmacyIds: string[];
   expectedTotalKobo: number;
   allowPartial: boolean;
+  paymentMethodId?: string;
 };
 
 function Body({
@@ -355,6 +365,27 @@ function Body({
       }
     : null;
 
+  const [payOpen, setPayOpen] = React.useState(false);
+  // a refresh can close the request while paying: go back to the offers
+  React.useEffect(() => {
+    if (payOpen && !(picked.length && showOffers)) setPayOpen(false);
+  }, [payOpen, picked.length, showOffers]);
+  const parts = priced.data?.parts ?? [];
+  const nameOf = (pharmacyId: string) =>
+    request.offers.find((offer) => offer.pharmacyId === pharmacyId)?.name ?? 'Pharmacy';
+  const discountKobo = request.offers
+    .filter((offer) => picked.includes(offer.pharmacyId))
+    .reduce((sum, offer) => sum + offer.discountKobo, 0);
+  const payLines: PayLine[] = [
+    ...parts.map((part) => ({
+      label: parts.length > 1 ? `Medicines · ${nameOf(part.pharmacyUserId)}` : 'Medicines',
+      kobo: part.subtotalKobo,
+    })),
+    { label: 'Delivery', kobo: parts.reduce((sum, part) => sum + part.deliveryFeeKobo, 0) },
+    { label: 'Service fee', kobo: parts.reduce((sum, part) => sum + part.serviceFeeKobo, 0) },
+    { label: 'Partner discount (already included)', kobo: discountKobo, tone: 'muted' as const },
+  ].filter((line, index) => index < parts.length || line.kobo > 0);
+
   const toggle = (pharmacyId: string) => {
     Haptics.selectionAsync();
     setPicked((current) =>
@@ -368,12 +399,12 @@ function Body({
 
   return (
     <>
-      <View className="border-primary/15 bg-secondary/40 flex-row items-center gap-3.5 rounded-2xl border p-3.5">
-        <View className="bg-secondary size-11 items-center justify-center rounded-xl">
-          <Icon as={pickup ? Store : Package} className="text-primary size-5" />
+      <View className="flex-row items-center gap-3.5 rounded-2xl border border-primary/15 bg-secondary/40 p-3.5">
+        <View className="size-11 items-center justify-center rounded-xl bg-secondary">
+          <Icon as={pickup ? Store : Package} className="size-5 text-primary" />
         </View>
         <View className="min-w-0 flex-1 gap-0.5">
-          <Text className="text-muted-foreground text-xs">
+          <Text className="text-xs text-muted-foreground">
             {pickup ? 'You collect from' : 'Deliver to'}
           </Text>
           <Text className="text-[15px] leading-5 font-bold" numberOfLines={2}>
@@ -381,7 +412,7 @@ function Body({
               ? 'The pharmacy you choose'
               : (request.deliveryAddress ?? request.area ?? 'Your address')}
           </Text>
-          <Text className="text-muted-foreground text-xs">
+          <Text className="text-xs text-muted-foreground">
             {[request.area, formatDay(request.createdAt)].filter(Boolean).join(' · ')}
           </Text>
         </View>
@@ -392,12 +423,12 @@ function Body({
       ) : null}
 
       {request.search?.widerSuggested && showOffers && onWiden ? (
-        <View className="border-border gap-3 rounded-2xl border p-4">
+        <View className="gap-3 rounded-2xl border border-border p-4">
           <View className="flex-row items-start gap-3">
-            <Icon as={Radar} className="text-primary mt-0.5 size-5" />
+            <Icon as={Radar} className="mt-0.5 size-5 text-primary" />
             <View className="flex-1 gap-0.5">
               <Text className="text-[14px] font-semibold">Want more choice?</Text>
-              <Text className="text-muted-foreground text-[13px] leading-5">
+              <Text className="text-[13px] leading-5 text-muted-foreground">
                 {`We can also ask ${request.search.widerText}.`}
               </Text>
             </View>
@@ -451,12 +482,12 @@ function Body({
               />
             ))
           ) : (
-            <View className="border-border items-center gap-2 rounded-2xl border border-dashed px-6 py-10">
-              <Icon as={Package} className="text-muted-foreground size-8" />
+            <View className="items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-10">
+              <Icon as={Package} className="size-8 text-muted-foreground" />
               <Text className="text-center text-base font-bold">
                 Your request is with eligible pharmacies.
               </Text>
-              <Text className="text-muted-foreground text-center text-[13px] leading-5">
+              <Text className="text-center text-[13px] leading-5 text-muted-foreground">
                 Offers will appear here when pharmacies respond. No payment has been made.
               </Text>
             </View>
@@ -469,39 +500,59 @@ function Body({
       <Medicines request={request} closed={closed} onItem={onItem} />
 
       {quote && showOffers ? (
-        <View className="border-primary/20 bg-card gap-3 rounded-2xl border p-4">
+        <View className="gap-3 rounded-2xl border border-primary/20 bg-card p-4">
           <View className="flex-row items-baseline justify-between gap-3">
-            <Text className="text-muted-foreground flex-1 text-[13px]">
+            <Text className="flex-1 text-[13px] text-muted-foreground">
               {`${quote.covered} of ${quote.open} medicines from ${plural(quote.pharmacies, 'pharmacy', 'pharmacies')}`}
             </Text>
             <Text className="text-xl font-extrabold">{formatNaira(quote.totalKobo)}</Text>
           </View>
           {quote.covered < quote.open ? (
-            <View className="bg-warning-soft flex-row items-start gap-2 rounded-xl px-3 py-2">
-              <Icon as={Clock} className="text-warning mt-0.5 size-4" />
-              <Text className="text-warning flex-1 text-[13px] leading-5">
+            <View className="flex-row items-start gap-2 rounded-xl bg-warning-soft px-3 py-2">
+              <Icon as={Clock} className="mt-0.5 size-4 text-warning" />
+              <Text className="flex-1 text-[13px] leading-5 text-warning">
                 {`${plural(quote.open - quote.covered, 'medicine')} stay${quote.open - quote.covered === 1 ? 's' : ''} open. You can ask again or remove it later.`}
               </Text>
             </View>
           ) : null}
           <ActionButton
             size="md"
-            label={
-              priced.isFetching
-                ? 'Checking the price…'
-                : `Order & pay ${formatNaira(quote.totalKobo)}`
-            }
+            label={priced.isFetching ? 'Checking the price…' : 'Continue'}
             disabled={busy || priced.isFetching || priced.isError}
-            onPress={() =>
-              onOrder?.({
-                pharmacyIds: picked,
-                expectedTotalKobo: quote.totalKobo,
-                allowPartial: quote.covered < quote.open,
-              })
-            }
+            onPress={() => setPayOpen(true)}
           />
         </View>
       ) : null}
+      <PaySheet
+        open={payOpen && Boolean(quote)}
+        onBack={() => setPayOpen(false)}
+        subtitle="Check the total and how you want to pay. The pharmacies start preparing once it goes through."
+        summary={
+          quote
+            ? `${plural(quote.covered, 'medicine')} · ${plural(quote.pharmacies, 'pharmacy', 'pharmacies')}`
+            : undefined
+        }
+        totalKobo={priced.data?.totalKobo ?? quote?.totalKobo ?? null}
+        lines={payLines}
+        busy={busy}
+        error={priced.isError ? "Couldn't check the price. Go back and try again." : null}
+        notice={
+          quote && quote.covered < quote.open ? (
+            <Text className="text-xs leading-4.5 text-warning">
+              {`${plural(quote.open - quote.covered, 'medicine')} stay${quote.open - quote.covered === 1 ? 's' : ''} open after this order.`}
+            </Text>
+          ) : null
+        }
+        onPay={(paymentMethodId) => {
+          if (!quote) return;
+          onOrder?.({
+            pharmacyIds: picked,
+            expectedTotalKobo: priced.data?.totalKobo ?? quote.totalKobo,
+            allowPartial: quote.covered < quote.open,
+            paymentMethodId,
+          });
+        }}
+      />
     </>
   );
 }
@@ -515,6 +566,8 @@ type OffersSheetProps = {
   onItem?: (itemId: string, action: 'cancel' | 'ask_again') => void;
   onOrder?: (order: OrderChoice) => void;
   onRefresh?: () => Promise<unknown>;
+  // "Reorder" on a closed request starts the order flow again from its first step
+  onReorder?: (request: ShoppingRequest) => void;
   busy?: boolean;
 };
 
@@ -527,6 +580,7 @@ export function OffersSheet({
   onItem,
   onOrder,
   onRefresh,
+  onReorder,
   busy,
 }: OffersSheetProps) {
   const [picked, setPicked] = React.useState<string[]>([]);
@@ -561,23 +615,20 @@ export function OffersSheet({
       footer={
         request ? (
           <View className="gap-3">
-            <Text className="text-muted-foreground text-xs leading-4.5">
-              {request.status === 'closed' || request.status === 'expired'
-                ? 'No pharmacy replied in time, so this request closed. Make a new order any time.'
-                : closed
-                  ? 'This request is closed.'
-                  : request.expiresAt
-                    ? `Request responses are open until ${formatWhen(request.expiresAt)}.`
-                    : 'New replies show up here automatically. You’ll also get a notification.'}
+            <Text className="text-xs leading-4.5 text-muted-foreground">
+              {request.status === 'closed'
+                ? 'No pharmacy replied in time, so this request closed. Tap Reorder to send it again.'
+                : request.status === 'cancelled'
+                  ? 'You cancelled this request. Tap Reorder to send it again.'
+                  : request.status === 'expired'
+                    ? 'This prescription is past its one-month order window.'
+                    : closed
+                      ? 'This request is closed.'
+                      : request.expiresAt
+                        ? `Request responses are open until ${formatWhen(request.expiresAt)}.`
+                        : 'New replies show up here automatically. You’ll also get a notification.'}
             </Text>
             <View className="flex-row gap-2">
-              <ActionButton
-                size="md"
-                variant="outline"
-                label="Close"
-                className="flex-1"
-                onPress={onClose}
-              />
               <ActionButton
                 size="md"
                 variant="outline"
@@ -587,6 +638,14 @@ export function OffersSheet({
                 disabled={refreshing}
                 onPress={refresh}
               />
+              {onReorder && canReorderRequest(request) ? (
+                <ActionButton
+                  size="md"
+                  label="Reorder"
+                  className="flex-1"
+                  onPress={() => onReorder(request)}
+                />
+              ) : null}
             </View>
           </View>
         ) : undefined

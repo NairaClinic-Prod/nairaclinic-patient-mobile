@@ -6,6 +6,7 @@ import NativeMaskedView from '@react-native-masked-view/masked-view';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as React from 'react';
+import type { ComponentRef } from 'react';
 import { AccessibilityInfo, StyleSheet, View, type ViewProps } from 'react-native';
 import Animated, {
   Extrapolation,
@@ -58,10 +59,17 @@ function useReduceTransparency() {
   return reduced;
 }
 
-type ProgressiveBlurProps = { tint: 'light' | 'dark'; background: string };
+export type BlurTargetRef = React.RefObject<ComponentRef<typeof View> | null>;
+
+type ProgressiveBlurProps = {
+  tint: 'light' | 'dark';
+  background: string;
+  blurTarget?: BlurTargetRef;
+};
 
 // One blur, masked by a gradient so it is solid under the status bar and melts into the content below. A colour wash fades with it.
-function ProgressiveBlur({ tint, background }: ProgressiveBlurProps) {
+// Android only blurs what sits inside the blur target (the page body), so the target's ref is passed in.
+function ProgressiveBlur({ tint, background, blurTarget }: ProgressiveBlurProps) {
   return (
     <>
       <MaskedView
@@ -73,7 +81,13 @@ function ProgressiveBlur({ tint, background }: ProgressiveBlurProps) {
             style={StyleSheet.absoluteFill}
           />
         }>
-        <BlurView intensity={BLUR_INTENSITY} tint={tint} style={StyleSheet.absoluteFill} />
+        <BlurView
+          intensity={BLUR_INTENSITY}
+          tint={tint}
+          blurTarget={blurTarget}
+          blurMethod="dimezisBlurView"
+          style={StyleSheet.absoluteFill}
+        />
       </MaskedView>
       <LinearGradient
         colors={[`${background}E6`, `${background}99`, `${background}00`]}
@@ -86,13 +100,14 @@ function ProgressiveBlur({ tint, background }: ProgressiveBlurProps) {
 
 type HeaderBarProps = {
   scrollY: SharedValue<number>;
+  blurTarget?: BlurTargetRef;
   info: HeaderBarInfo;
   fixed: boolean;
   gutter: number;
 };
 
 // Follows the scroll position one to one. Collapsing: the small title arrives as the large one leaves. Fixed: the whole header stays put.
-export function HeaderBar({ scrollY, info, fixed, gutter }: HeaderBarProps) {
+export function HeaderBar({ scrollY, blurTarget, info, fixed, gutter }: HeaderBarProps) {
   const { top } = useScreenInsets();
   const color = useColor();
   const { theme } = useUniwind();
@@ -133,6 +148,7 @@ export function HeaderBar({ scrollY, info, fixed, gutter }: HeaderBarProps) {
           <ProgressiveBlur
             tint={theme === 'dark' ? 'dark' : 'light'}
             background={color.background}
+            blurTarget={blurTarget}
           />
         )}
       </Animated.View>

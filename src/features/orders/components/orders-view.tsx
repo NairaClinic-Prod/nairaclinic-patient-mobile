@@ -13,7 +13,7 @@ import {
   type ClinicRecordKind,
 } from '@/features/care-plan/components/add-from-clinic';
 import { FileClock, FlaskConical, Pill } from 'lucide-react-native';
-import { openMakeOrder } from '@/features/make-order/store';
+import { openMakeOrder, openReorder } from '@/features/make-order/store';
 import { ITEM_ENTER } from '@/lib/motion';
 import { openExternalRecord } from '@/features/care-plan/external-store';
 import * as React from 'react';
@@ -37,6 +37,7 @@ import { attempt } from '../actions';
 import { useOrdersData } from '../hooks/use-orders';
 import {
   clearOrderOpener,
+  clearRequestOpener,
   useLabRequestOpener,
   useOrderOpener,
   useRequestOpener,
@@ -50,6 +51,12 @@ import { OrderDetailSheet } from './order-detail-sheet';
 import { OffersSheet } from './offers-sheet';
 
 const OPEN_ITEM = ['open', 'available', 'pending'];
+
+const reorderItems = (request: ShoppingRequest) => ({
+  prescriptionId: request.prescriptionId,
+  externalRecordId: request.externalRecordId,
+  items: request.items.map((item) => ({ name: item.name, quantity: item.quantity })),
+});
 
 type OrdersViewProps = {
   onAddExternal?: (kind: ClinicRecordKind) => void;
@@ -77,6 +84,7 @@ export function OrdersView({ onAddExternal = openExternalRecord, onBookLab }: Or
     if (!opener.nonce || !opener.requestId) return;
     setView('requests');
     setRequestId(opener.requestId);
+    clearRequestOpener();
   }, [opener.nonce, opener.requestId]);
 
   const { orderId: openOrderId } = useOrderOpener();
@@ -149,9 +157,23 @@ export function OrdersView({ onAddExternal = openExternalRecord, onBookLab }: Or
       setBusy(false);
     }
   }
-  const showEmpty =
-    !orders.length &&
-    !((view === 'requests' && openOnly.length) || (view === 'closed' && closedOnly.length));
+  // one list per tab: requests and orders together, newest first
+  const feedRequests = view === 'requests' ? openOnly : view === 'closed' ? closedOnly : [];
+  const feed = [
+    ...feedRequests.map((request) => ({
+      kind: 'request' as const,
+      key: `request:${request.id}`,
+      at: new Date(request.createdAt).getTime() || 0,
+      request,
+    })),
+    ...orders.map((order) => ({
+      kind: 'order' as const,
+      key: `order:${order.id}`,
+      at: new Date(order.createdAt).getTime() || 0,
+      order,
+    })),
+  ].sort((a, b) => b.at - a.at);
+  const showEmpty = feed.length === 0;
 
   return (
     <View className="gap-4">
@@ -181,39 +203,39 @@ export function OrdersView({ onAddExternal = openExternalRecord, onBookLab }: Or
       </View>
 
       <Animated.View key={view} entering={ITEM_ENTER} className="gap-3">
-        {view === 'requests'
-          ? openOnly.map((item) => (
-              <OpenRequestCard
-                key={item.id}
-                request={item}
-                onOpen={() => setRequestId(item.id)}
-                onCancel={() => work("Couldn't cancel the request", () => cancelRequest(item.id))}
-              />
-            ))
-          : null}
-        {view === 'closed'
-          ? closedOnly.map((item) => (
-              <ClosedRequestCard
-                key={item.id}
-                request={item}
-                onOpen={() => setRequestId(item.id)}
-              />
-            ))
-          : null}
-        {orders.map((order) => (
-          <OrderCard
-            key={order.id}
-            order={order}
-            onOpen={() => {
-              setAskCancel(false);
-              setSelectedId(order.id);
-            }}
-            onCancel={() => {
-              setAskCancel(true);
-              setSelectedId(order.id);
-            }}
-          />
-        ))}
+        {feed.map((row) =>
+          row.kind === 'order' ? (
+            <OrderCard
+              key={row.key}
+              order={row.order}
+              onOpen={() => {
+                setAskCancel(false);
+                setSelectedId(row.order.id);
+              }}
+              onCancel={() => {
+                setAskCancel(true);
+                setSelectedId(row.order.id);
+              }}
+              onReorder={() => openReorder(row.order)}
+            />
+          ) : view === 'closed' ? (
+            <ClosedRequestCard
+              key={row.key}
+              request={row.request}
+              onOpen={() => setRequestId(row.request.id)}
+              onReorder={() => openReorder(reorderItems(row.request))}
+            />
+          ) : (
+            <OpenRequestCard
+              key={row.key}
+              request={row.request}
+              onOpen={() => setRequestId(row.request.id)}
+              onCancel={() =>
+                work("Couldn't cancel the request", () => cancelRequest(row.request.id))
+              }
+            />
+          )
+        )}
         {showEmpty ? (
           <View className="rounded-2xl bg-card">
             <EmptyState
@@ -313,8 +335,10 @@ export function OrdersView({ onAddExternal = openExternalRecord, onBookLab }: Or
         }}
         busy={busy}
         onCancel={(id) => work("Couldn't cancel the order", () => cancelOrder(id))}
-        onPay={async (id) => {
-          const outcome = await work("Couldn't start the payment", () => payOrder(id));
+        onPay={async (id, paymentMethodId) => {
+          const outcome = await work("Couldn't start the payment", () =>
+            payOrder(id, paymentMethodId)
+          );
           if (!outcome) return;
           if (outcome.paid) setSelectedId(null);
           else Alert.alert('Payment not confirmed', outcome.message);
@@ -325,6 +349,10 @@ export function OrdersView({ onAddExternal = openExternalRecord, onBookLab }: Or
         onClose={() => setRequestId(null)}
         busy={busy}
         onRefresh={() => detail.refetch()}
+        onReorder={(closedRequest) => {
+          setRequestId(null);
+          setTimeout(() => openReorder(reorderItems(closedRequest)), 300);
+        }}
         onAskAll={() => {
           if (requestId) work("Couldn't ask the pharmacies", () => askAllPharmacies(requestId));
         }}

@@ -88,6 +88,9 @@ export type RequestOrder = {
 export type ShoppingRequest = {
   id: string;
   reference: string;
+  // which prescription or outside record the request came from, so it can be reordered
+  prescriptionId: string | null;
+  externalRecordId: string | null;
   createdAt: string;
   status: 'open' | 'closed' | 'expired' | 'cancelled';
   fulfilment: 'pickup' | 'delivery';
@@ -147,6 +150,10 @@ export type LabBooking = {
   cancelReason: string | null;
   refundStatus: string | null;
   results: LabResult[];
+  // what happened to the booking so far, oldest first
+  history: { at: string; title: string; detail: string }[];
+  // already on the patient's connected calendar
+  calendarAdded: boolean;
 };
 
 export type OrdersData = {
@@ -204,6 +211,8 @@ export type RawOrder = {
 export type RawOpenRequest = {
   id: string;
   reference?: string;
+  prescriptionId?: string | null;
+  externalRecordId?: string | null;
   createdAt: string;
   status: string;
   expiredAt?: string | null;
@@ -242,6 +251,8 @@ export type RawOffer = {
 
 export type RawShopping = {
   id: string;
+  prescriptionId?: string | null;
+  externalRecordId?: string | null;
   status?: string;
   createdAt?: string;
   fulfilment?: 'pickup' | 'delivery';
@@ -292,6 +303,14 @@ export type RawShopping = {
 export type ShoppingQuote = {
   totalKobo: number;
   uncoveredItemIds: string[];
+  // one part per pharmacy that supplies something
+  parts?: {
+    pharmacyUserId: string;
+    itemIds: string[];
+    subtotalKobo: number;
+    deliveryFeeKobo: number;
+    serviceFeeKobo: number;
+  }[];
 };
 
 export type NewShoppingRequest = {

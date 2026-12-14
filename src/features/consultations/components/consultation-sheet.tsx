@@ -289,7 +289,7 @@ export function ConsultationSheet() {
           ) : null}
           <View className="flex-row items-center gap-2">
             <StatusPill tone={TONE[stage] ?? 'info'}>{statusLabel(stage)}</StatusPill>
-            {inPerson ? <StatusPill tone="info">In person</StatusPill> : null}
+            {inPerson ? <StatusPill tone="info">Home visit</StatusPill> : null}
           </View>
 
           <View className="gap-3 rounded-2xl bg-muted p-3.5">
@@ -315,7 +315,7 @@ export function ConsultationSheet() {
               label="Type"
               value={
                 inPerson
-                  ? 'In person'
+                  ? 'Home visit'
                   : kindLabel(
                       { ...consultation.metaJson },
                       consultation.type === 'audio' ? 'Audio call' : 'Video call'

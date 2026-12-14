@@ -1,4 +1,11 @@
-import { cancelBooking, payBooking } from '@/api/labs';
+import { cancelBooking, payBooking, useLabBooking } from '@/api/labs';
+import { closeLabBooking, useLabBookingOpener } from '../ui-store';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  addLabBookingToCalendar,
+  connectGoogleCalendar,
+  useCalendarConnections,
+} from '@/api/calendar';
 import { attempt } from '../actions';
 import { ActionButton } from '@/components/shared/action-button';
 import { Sheet } from '@/components/shared/sheet';
@@ -6,7 +13,15 @@ import { SectionHeader } from '@/components/shared/section-header';
 import { StatusPill } from '@/components/shared/status-pill';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
-import { Building2, ChevronRight, ExternalLink, FlaskConical, House } from 'lucide-react-native';
+import {
+  Building2,
+  CalendarCheck,
+  CalendarPlus,
+  ChevronRight,
+  ExternalLink,
+  FlaskConical,
+  House,
+} from 'lucide-react-native';
 import * as React from 'react';
 import { Alert, Linking, Pressable, View } from 'react-native';
 import { BOOKING_STATUS, LABS_SHOWN } from '../constants';
@@ -108,7 +123,90 @@ function Line({ label, value }: { label: string; value: string }) {
   );
 }
 
-function LabBookingSheet({
+// puts the appointment on the connected calendar; with none connected it says so and offers to connect
+function CalendarAction({ booking }: { booking: LabBooking }) {
+  const client = useQueryClient();
+  const connections = useCalendarConnections();
+  const [busy, setBusy] = React.useState(false);
+  const [needConnect, setNeedConnect] = React.useState(false);
+  if (booking.status === 'cancelled' || booking.status === 'completed') return null;
+  if (booking.calendarAdded)
+    return (
+      <View className="flex-row items-center gap-2">
+        <Icon as={CalendarCheck} className="text-success size-4" />
+        <Text className="text-success text-[13px] font-medium">Added to your calendar</Text>
+      </View>
+    );
+  const connected = (connections.data?.connections ?? []).some(
+    (entry) => entry.status === 'active'
+  );
+  const google = connections.data?.available.google ?? false;
+
+  async function add() {
+    if (!connected) {
+      setNeedConnect(true);
+      return;
+    }
+    setBusy(true);
+    try {
+      await addLabBookingToCalendar(booking.id, client);
+      Alert.alert('Added', 'Added to your calendar.');
+    } catch (error) {
+      Alert.alert("Couldn't add it", error instanceof Error ? error.message : 'Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function connect() {
+    setBusy(true);
+    try {
+      await connectGoogleCalendar();
+      const fresh = await connections.refetch();
+      if (fresh.data?.connections.some((entry) => entry.status === 'active')) {
+        setNeedConnect(false);
+        await addLabBookingToCalendar(booking.id, client);
+        Alert.alert('Added', 'Added to your calendar.');
+      }
+    } catch (error) {
+      Alert.alert("Couldn't connect", error instanceof Error ? error.message : 'Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <View className="gap-2">
+      <ActionButton
+        size="md"
+        variant="outline"
+        icon={CalendarPlus}
+        label={busy ? 'Adding…' : 'Add to calendar'}
+        disabled={busy || connections.isPending}
+        onPress={add}
+      />
+      {needConnect && !connected ? (
+        <View className="bg-warning-soft gap-2 rounded-xl px-4 py-3">
+          <View className="flex-row items-center gap-2">
+            <Icon as={CalendarPlus} className="text-warning size-4" />
+            <Text className="text-warning flex-1 text-[13px] leading-5">
+              Connect a calendar first, then add this appointment.
+            </Text>
+          </View>
+          {google ? (
+            <ActionButton size="md" label="Connect calendar" disabled={busy} onPress={connect} />
+          ) : (
+            <Text className="text-warning text-xs leading-4.5">
+              Calendar connection isn't set up yet. Please try again later.
+            </Text>
+          )}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+export function LabBookingSheet({
   booking,
   onClose,
 }: {
@@ -164,13 +262,40 @@ function LabBookingSheet({
               <Text className="text-[13px] font-bold">{formatNaira(booking.totalKobo)}</Text>
             </View>
           </View>
+          <CalendarAction booking={booking} />
+          {booking.history.length ? (
+            <View className="gap-2.5">
+              <Text className="text-sm font-bold">Booking progress</Text>
+              {booking.history.map((entry, index) => (
+                <View key={`${entry.at}-${index}`} className="flex-row gap-3">
+                  <View className="items-center">
+                    <View className="border-border bg-card mt-1 size-4 items-center justify-center rounded-full border">
+                      <View className="bg-primary size-2 rounded-full" />
+                    </View>
+                    {index < booking.history.length - 1 ? (
+                      <View className="bg-border w-px flex-1" />
+                    ) : null}
+                  </View>
+                  <View className="min-w-0 flex-1 pb-3">
+                    <Text className="text-[13px] font-semibold">{entry.title}</Text>
+                    <Text className="text-muted-foreground text-xs">{`${formatWhen(entry.at)} WAT`}</Text>
+                    {entry.detail ? (
+                      <Text className="text-muted-foreground mt-1 text-xs leading-4.5">
+                        {entry.detail}
+                      </Text>
+                    ) : null}
+                  </View>
+                </View>
+              ))}
+            </View>
+          ) : null}
           {booking.collector ? (
-            <Text className="text-[13px] text-muted-foreground">
+            <Text className="text-muted-foreground text-[13px]">
               {`Collector: ${[booking.collector.name, booking.collector.phone].filter(Boolean).join(' · ')}`}
             </Text>
           ) : null}
           {booking.status === 'cancelled' && booking.cancelReason ? (
-            <Text className="text-[13px] leading-5 text-muted-foreground">
+            <Text className="text-muted-foreground text-[13px] leading-5">
               {booking.cancelReason}
             </Text>
           ) : null}
@@ -257,5 +382,17 @@ function LabBookingSheet({
         </>
       ) : null}
     </Sheet>
+  );
+}
+
+// the one lab booking a notification or another screen asked to show
+export function OpenedLabBookingSheet() {
+  const { bookingId } = useLabBookingOpener();
+  const booking = useLabBooking(bookingId);
+  return (
+    <LabBookingSheet
+      booking={bookingId ? (booking.data ?? null) : null}
+      onClose={closeLabBooking}
+    />
   );
 }

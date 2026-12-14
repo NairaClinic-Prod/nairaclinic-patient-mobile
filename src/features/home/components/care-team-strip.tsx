@@ -17,8 +17,19 @@ type CareTeamStripProps = {
   onBook?: () => void;
 };
 
-const openDoctor = (member: CareTeamDoctor) =>
-  router.push(member.bookingSlug ? `/book/doctor/${member.bookingSlug}` : '/book');
+const IN_PERSON_CARD_ID = 'nairaclinic:in-person';
+
+// NairaClinic cards book through a request: the general doctor starts a new one, a plan specialist
+// starts one for that specialty, and the home visit card books a visit
+export function careTeamHref(member: CareTeamDoctor) {
+  if (member.doctorUserId === IN_PERSON_CARD_ID) return '/book/smart?visit=in_person';
+  if (member.kind === 'specialty' && member.specialtySlug)
+    return `/book/smart?specialty=${encodeURIComponent(member.specialtySlug)}`;
+  if (member.kind === 'nairaclinic') return '/book/smart';
+  return member.bookingSlug ? `/book/doctor/${member.bookingSlug}` : '/book';
+}
+
+const openDoctor = (member: CareTeamDoctor) => router.push(careTeamHref(member) as never);
 const openBooking = () => router.push('/book');
 const findDoctor = () => router.push('/book/find');
 
@@ -36,7 +47,7 @@ export function CareTeamStrip({
         {members.map((member) => (
           <View
             key={member.doctorUserId}
-            className="h-[188px] w-32 gap-1.5 rounded-2xl bg-card p-2.5">
+            className="h-[188px] w-36 gap-1.5 rounded-2xl bg-card p-2.5">
             <PressableScale
               scaleTo={0.98}
               role="button"
@@ -53,7 +64,7 @@ export function CareTeamStrip({
               )}
               <View className="h-8 justify-center">
                 <Text className="text-center text-xs leading-4 font-bold" numberOfLines={2}>
-                  {member.kind === 'nairaclinic' ? member.name : drName(member.name)}
+                  {member.kind ? member.name : drName(member.name)}
                 </Text>
               </View>
               <View className="h-4 justify-center">
@@ -63,15 +74,23 @@ export function CareTeamStrip({
               </View>
             </PressableScale>
             <View className="h-9">
-              {member.hasOpenSlots ? (
+              {member.hasOpenSlots || member.kind ? (
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="rounded-xl"
-                  accessibilityLabel={`Book ${drName(member.name)} again`}
+                  className="gap-1 rounded-xl px-1.5"
+                  accessibilityLabel={
+                    member.doctorUserId === IN_PERSON_CARD_ID
+                      ? 'Book a home visit'
+                      : member.kind === 'nairaclinic'
+                        ? 'Book the next available doctor again'
+                        : `Book ${drName(member.name)} again`
+                  }
                   onPress={() => onSelect?.(member)}>
                   <Icon as={CalendarPlus} className="size-3.5 text-primary" />
-                  <Text className="text-xs text-primary">Book again</Text>
+                  <Text className="text-xs text-primary" numberOfLines={1}>
+                    {member.doctorUserId === IN_PERSON_CARD_ID ? 'Book home visit' : 'Book again'}
+                  </Text>
                 </Button>
               ) : null}
             </View>
@@ -81,7 +100,7 @@ export function CareTeamStrip({
           scaleTo={0.98}
           role="button"
           onPress={onBook}
-          className="h-[188px] w-32 items-center justify-center gap-1.5 rounded-2xl border border-dashed border-primary/40 bg-secondary/40 p-3">
+          className="h-[188px] w-36 items-center justify-center gap-1.5 rounded-2xl border border-dashed border-primary/40 bg-secondary/40 p-3">
           <View className="size-10 items-center justify-center rounded-full bg-card">
             <Icon as={Plus} className="size-4 text-primary" />
           </View>

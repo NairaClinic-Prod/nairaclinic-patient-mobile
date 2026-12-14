@@ -1,11 +1,14 @@
 import { closeRequest, type PriceReply, type PriceRequest } from '@/api/labs';
 import { ActionButton } from '@/components/shared/action-button';
+import { SegmentedControl } from '@/components/shared/segmented-control';
 import { Text } from '@/components/ui/text';
 import { openMakeOrder } from '@/features/make-order/store';
 import { LabBookingsSection } from '@/features/orders/components/lab-bookings-section';
 import { attempt } from '@/features/orders/actions';
 import { useOrdersData } from '@/features/orders/hooks/use-orders';
-import { useLabRequestsQuery } from '@/api/labs';
+import { useLabRequestsQuery, usePlatformPackages, type RawPlatformPackage } from '@/api/labs';
+import { BookPackageSheet } from './book-package-sheet';
+import { LabPackageCard } from './lab-package-card';
 import { FlaskConical, MessageSquarePlus } from 'lucide-react-native';
 import * as React from 'react';
 import { ActivityIndicator, Alert, View } from 'react-native';
@@ -21,28 +24,24 @@ export function LabTestsView() {
     null
   );
   const list = requests.data ?? [];
+  const packages = usePlatformPackages();
+  const [chosenPackage, setChosenPackage] = React.useState<RawPlatformPackage | null>(null);
+  const [tab, setTab] = React.useState<'booking' | 'packages'>('booking');
+  const hasPackages = packages.isPending || Boolean(packages.data?.length);
 
-  return (
+  const packagesList = packages.isPending ? (
+    <ActivityIndicator />
+  ) : (
+    <View className="gap-4">
+      {packages.data?.map((item) => (
+        <LabPackageCard key={item.id} item={item} onChoose={setChosenPackage} />
+      ))}
+    </View>
+  );
+
+  const bookingContent = (
     <View className="gap-7">
-      <View className="flex-row gap-2">
-        <ActionButton
-          size="md"
-          variant="outline"
-          icon={MessageSquarePlus}
-          label="Ask for a price"
-          className="flex-1"
-          onPress={() => setAsking(true)}
-        />
-        <ActionButton
-          size="md"
-          icon={FlaskConical}
-          label="Order a lab test"
-          className="flex-1"
-          onPress={() => openMakeOrder({ kind: 'lab' })}
-        />
-      </View>
-
-      <LabBookingsSection bookings={labBookings} title="Your lab bookings" limit={20} />
+      <LabBookingsSection bookings={labBookings} title="My lab bookings" limit={20} />
 
       <View className="gap-4">
         <Text className="text-base font-extrabold">Price requests</Text>
@@ -70,12 +69,51 @@ export function LabTestsView() {
             ))}
           </View>
         ) : (
-          <Text className="text-muted-foreground text-[13px] leading-5">
+          <Text className="text-[13px] leading-5 text-muted-foreground">
             Need a test no laboratory lists? Ask for a price and labs in your area will reply.
           </Text>
         )}
       </View>
+    </View>
+  );
 
+  return (
+    <View className="gap-7">
+      <View className="flex-row gap-2">
+        <ActionButton
+          size="md"
+          variant="outline"
+          icon={MessageSquarePlus}
+          label="Ask for a price"
+          className="flex-1"
+          onPress={() => setAsking(true)}
+        />
+        <ActionButton
+          size="md"
+          icon={FlaskConical}
+          label="Order a lab test"
+          className="flex-1"
+          onPress={() => openMakeOrder({ kind: 'lab' })}
+        />
+      </View>
+
+      {hasPackages ? (
+        <View className="gap-5">
+          <SegmentedControl
+            options={[
+              { value: 'booking', label: 'Lab booking' },
+              { value: 'packages', label: 'Packages', count: packages.data?.length },
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
+          {tab === 'packages' ? packagesList : bookingContent}
+        </View>
+      ) : (
+        bookingContent
+      )}
+
+      <BookPackageSheet item={chosenPackage} onClose={() => setChosenPackage(null)} />
       <AskPriceSheet open={asking} onClose={() => setAsking(false)} />
       <BookReplySheet
         reply={booking?.reply ?? null}

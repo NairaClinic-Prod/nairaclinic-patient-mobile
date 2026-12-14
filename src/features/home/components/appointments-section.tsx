@@ -16,6 +16,8 @@ type AppointmentsSectionProps = {
   onSeeAll?: () => void;
   onOpen?: (appointment: DashboardAppointment) => void;
   onBook?: () => void;
+  // e.g. "3 visits left" from the patient's plan
+  badge?: string | null;
 };
 
 export function AppointmentsSection({
@@ -25,6 +27,7 @@ export function AppointmentsSection({
   onSeeAll,
   onOpen = (appointment) => openConsultation(appointment.id),
   onBook,
+  badge,
 }: AppointmentsSectionProps) {
   return (
     <View className="gap-3">
@@ -33,6 +36,13 @@ export function AppointmentsSection({
         action="See all"
         onActionPress={onSeeAll}
       />
+      {badge ? (
+        <View className="-mt-1 flex-row" style={{ paddingHorizontal: SCREEN_PADDING_X }}>
+          <View className="rounded-full bg-secondary px-2.5 py-1">
+            <Text className="text-xs font-medium text-primary">{badge}</Text>
+          </View>
+        </View>
+      ) : null}
       <View
         className="overflow-hidden rounded-2xl bg-card"
         style={{ marginHorizontal: SCREEN_PADDING_X }}>

@@ -52,10 +52,21 @@ export type MembershipCheckoutReply = {
 
 export type RawMembershipMe = {
   subscription: {
-    plan: { id: string };
+    plan: {
+      id: string;
+      permissions?: { specialistConsultations?: boolean; inPersonVisit?: boolean } | null;
+    };
+    // a Specialist plan: the specialists the patient paid for and what is left with each this month
+    focus?: {
+      mode: 'condition' | 'specialist';
+      ids: string[];
+      specialties: string[];
+      seats?: Record<string, { included: number; used: number; remaining: number }>;
+    } | null;
     usage: {
       includedGpConsultations: number;
       usedGpConsultations: number;
+      remainingGpConsultations?: number;
       includedSpecialistConsultations?: number;
       usedSpecialistConsultations?: number;
       remainingSpecialistConsultations?: number;

@@ -82,6 +82,8 @@ export function toBooking(raw: RawBooking): LabBooking {
       releasedAt: result.releasedAt,
       url: result.url,
     })),
+    history: raw.history ?? [],
+    calendarAdded: raw.calendarAdded ?? false,
   };
 }
 

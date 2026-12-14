@@ -13,9 +13,33 @@ import { HomeHeader } from '../components/home-header';
 import { QuickActions } from '../components/quick-actions';
 import { ReferralCard } from '../components/referral-card';
 import { useHome } from '../hooks/use-home';
+import { usePlanAllowance } from '@/api/membership';
+
+type Usage = ReturnType<typeof usePlanAllowance>['usage'];
+
+// what the plan still includes this month: GP and specialist consultations plus home visits
+function visitsLeftBadge(usage: Usage) {
+  if (!usage) return null;
+  const gp = (usage.includedGpConsultations ?? 0) > 0;
+  const specialist = (usage.includedSpecialistConsultations ?? 0) > 0;
+  const home = (usage.includedInPersonVisits ?? 0) > 0;
+  if (!gp && !specialist && !home) return null;
+  const left =
+    (gp
+      ? Math.max(
+          0,
+          usage.remainingGpConsultations ??
+            usage.includedGpConsultations - usage.usedGpConsultations
+        )
+      : 0) +
+    (specialist ? (usage.remainingSpecialistConsultations ?? 0) : 0) +
+    (home ? (usage.remainingInPersonVisits ?? 0) : 0);
+  return `${left} visit${left === 1 ? '' : 's'} left`;
+}
 
 export function HomeScreen() {
   const home = useHome();
+  const allowance = usePlanAllowance();
   const { dashboard } = home;
 
   return (
@@ -70,7 +94,11 @@ export function HomeScreen() {
             </FadeIn>
           ) : null}
           <FadeIn index={4}>
-            <AppointmentsSection title="Upcoming" appointments={dashboard.upcoming} />
+            <AppointmentsSection
+              title="Upcoming"
+              appointments={dashboard.upcoming}
+              badge={visitsLeftBadge(allowance.usage)}
+            />
           </FadeIn>
           <FadeIn index={5}>
             <HealthTips tips={dashboard.healthTips} />

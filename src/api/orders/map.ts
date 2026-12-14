@@ -88,6 +88,8 @@ export function toOpenRequest(raw: RawOpenRequest): ShoppingRequest {
   return {
     id: raw.id,
     reference: raw.reference || `RQ-${raw.id.slice(-6).toUpperCase()}`,
+    prescriptionId: raw.prescriptionId ?? null,
+    externalRecordId: raw.externalRecordId ?? null,
     createdAt: raw.createdAt,
     status: requestStatus(raw.status),
     fulfilment: raw.fulfilment ?? 'delivery',
@@ -182,6 +184,8 @@ export function toRequestDetail(raw: RawShopping, base?: ShoppingRequest): Shopp
   return {
     id: raw.id,
     reference: base?.reference ?? `RQ-${raw.id.slice(-6).toUpperCase()}`,
+    prescriptionId: raw.prescriptionId ?? base?.prescriptionId ?? null,
+    externalRecordId: raw.externalRecordId ?? base?.externalRecordId ?? null,
     createdAt: raw.createdAt ?? base?.createdAt ?? new Date().toISOString(),
     status: requestStatus(raw.status ?? base?.status),
     fulfilment: raw.fulfilment ?? base?.fulfilment ?? 'delivery',

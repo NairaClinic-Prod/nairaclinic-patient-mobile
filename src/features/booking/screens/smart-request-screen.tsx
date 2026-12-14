@@ -7,7 +7,13 @@ import * as React from 'react';
 import { HeartPulse, Stethoscope } from 'lucide-react-native';
 import { View } from 'react-native';
 import { useSmartQuote, useSpecialties, type SmartCategory } from '@/api/booking';
-import { bookingMessage, payForBooking, sendSmartRequest, toPhotos } from '../book';
+import { usePlanAllowance } from '@/api/membership';
+import { AddressField } from '@/features/make-order/components/address-field';
+import { isLocationComplete, toDeliveryLocation } from '@/features/make-order/location';
+import { EMPTY_LOCATION, type LocationDraft } from '@/features/make-order/types';
+import { useLocalSearchParams } from 'expo-router';
+import { Pressable } from 'react-native';
+import { bookingMessage, payForBooking, payWithPlan, sendSmartRequest, toPhotos } from '../book';
 import { BookingSuccess } from '../components/booking-success';
 import { DetailsCard } from '../components/details-card';
 import { KindPicker, type KindOption } from '../components/kind-picker';
@@ -37,10 +43,32 @@ const CATEGORY_OPTIONS: KindOption<SmartCategory>[] = [
 ];
 
 export function SmartRequestScreen() {
+  const params = useLocalSearchParams<{ visit?: string; specialty?: string }>();
+  // a home visit is sent to NairaClinic, who finds the doctor; the patient only picks the time and address
+  const inPerson = params.visit === 'in_person';
+  const initialSpecialty = typeof params.specialty === 'string' ? params.specialty : null;
   const identity = useBookingIdentity();
   const earliest = useEarliestBooking();
-  const [category, setCategory] = React.useState<SmartCategory>('general');
-  const [specialty, setSpecialty] = React.useState<string | null>(null);
+  const [category, setCategory] = React.useState<SmartCategory>(
+    initialSpecialty || inPerson ? 'specialist' : 'general'
+  );
+  const [specialty, setSpecialty] = React.useState<string | null>(initialSpecialty);
+  const [visitLocation, setVisitLocation] = React.useState<LocationDraft>(EMPTY_LOCATION);
+  const allowance = usePlanAllowance();
+  const { isSpecialistSubscriber, planSpecialties } = allowance;
+  // subscribers start on their first specialist; the picker stays locked until they ask to change it
+  const [changingSpecialist, setChangingSpecialist] = React.useState(false);
+  const [pickerOpen, setPickerOpen] = React.useState(false);
+  const [startedOnPlan, setStartedOnPlan] = React.useState(false);
+  React.useEffect(() => {
+    if (!isSpecialistSubscriber || startedOnPlan || inPerson) return;
+    setStartedOnPlan(true);
+    setCategory('specialist');
+    setSpecialty((current) => current || initialSpecialty || planSpecialties[0] || null);
+  }, [isSpecialistSubscriber, startedOnPlan, inPerson, initialSpecialty, planSpecialties]);
+  // Specialist plan subscribers always book a specialist, so the choice is not shown; it also stays
+  // hidden while the plan is still loading so it does not flash
+  const hideKinds = inPerson || isSpecialistSubscriber || allowance.loading;
   const specialties = useSpecialties();
   const [dayKey, setDayKey] = React.useState<string | null>(null);
   const [slotId, setSlotId] = React.useState<string | null>(null);
@@ -58,16 +86,50 @@ export function SmartRequestScreen() {
   const slot = day?.slots.find((item) => item.id === slotId);
   // The prices are set by NairaClinic admins; what is shown here is what is charged.
   const quote = useSmartQuote().data;
-  const rateNgn = quote ? (category === 'specialist' ? quote.specialistNgn : quote.generalNgn) : null;
-  const total = quote && rateNgn !== null ? totalOf(rateNgn, quote.serviceFeeNgn, false) : null;
+  const rateNgn = quote
+    ? category === 'specialist'
+      ? quote.specialistNgn
+      : quote.generalNgn
+    : null;
+  // the plan pays while the chosen specialist still has seats this month; after that the patient pays
+  const seat =
+    !inPerson && category === 'specialist' && specialty ? allowance.seats[specialty] : undefined;
+  // a specialist the plan doesn't include is never covered; that visit is paid
+  const offPlan =
+    !inPerson &&
+    category === 'specialist' &&
+    Boolean(specialty) &&
+    !planSpecialties.includes(specialty ?? '');
+  const seatsLeft = offPlan ? 0 : Math.min(seat?.remaining ?? 0, allowance.poolLeft);
+  const planCovers = inPerson
+    ? isSpecialistSubscriber && allowance.planHasInPerson && allowance.inPersonLeft > 0
+    : isSpecialistSubscriber && Boolean(specialty) && category === 'specialist' && seatsLeft > 0;
+  const planExhausted = inPerson
+    ? isSpecialistSubscriber && allowance.planHasInPerson && allowance.inPersonLeft === 0
+    : isSpecialistSubscriber &&
+      Boolean(specialty) &&
+      category === 'specialist' &&
+      !offPlan &&
+      seatsLeft === 0;
+  const total =
+    quote && rateNgn !== null
+      ? planCovers
+        ? 0
+        : totalOf(rateNgn, quote.serviceFeeNgn, false)
+      : null;
   const payment = usePayment(total, picked);
   const categoryOptions = CATEGORY_OPTIONS.map((option) => {
-    const price = quote ? (option.value === 'specialist' ? quote.specialistNgn : quote.generalNgn) : null;
+    const price = quote
+      ? option.value === 'specialist'
+        ? quote.specialistNgn
+        : quote.generalNgn
+      : null;
     return price === null ? option : { ...option, text: `${option.text} ${naira(price)}.` };
   });
-  const needsSpecialty = category === 'specialist' && !specialty;
+  const needsSpecialty = category === 'specialist' && !inPerson && !specialty;
   const missing = [
     ...(needsSpecialty ? ['Specialist'] : []),
+    ...(inPerson && !isLocationComplete(visitLocation) ? ['Address for the visit'] : []),
     ...(!slot ? ['A time'] : []),
     ...(slot && !reason ? ['Reason for visit'] : []),
   ];
@@ -76,7 +138,7 @@ export function SmartRequestScreen() {
     if (!slot) return;
     setBusy(true);
     setError(null);
-    const key = `${slot.id}|${category}|${specialty ?? ''}`;
+    const key = `${slot.id}|${category}|${specialty ?? ''}|${inPerson ? visitLocation.address : ''}`;
     try {
       let id = created?.key === key ? created.id : null;
       if (!id) {
@@ -84,6 +146,9 @@ export function SmartRequestScreen() {
           type: 'video',
           category,
           specialty: category === 'specialist' ? specialty : null,
+          ...(inPerson
+            ? { visit: 'in_person' as const, visitAddress: toDeliveryLocation(visitLocation) }
+            : {}),
           durationMins: SMART_DURATION_MINS,
           scheduledAtUtc: slot.startsAt,
           reason,
@@ -94,15 +159,20 @@ export function SmartRequestScreen() {
         id = reply.consultationId;
         setCreated({ key, id });
       }
-      const result = await payForBooking(id, { paymentMethodId: payment.paymentMethodId });
+      // the plan's seats cover it, so there is nothing to pay
+      const result = planCovers
+        ? await payWithPlan(id)
+        : await payForBooking(id, { paymentMethodId: payment.paymentMethodId });
       if (result.status === 'booked') {
         setSent([
           ['Doctor', 'Next available'],
           [
             'Type',
-            category === 'specialist'
-              ? `Specialist · ${specialtyName(specialty, specialties.data)}`
-              : 'General consultation',
+            inPerson
+              ? 'Home visit'
+              : category === 'specialist'
+                ? `Specialist · ${specialtyName(specialty, specialties.data)}`
+                : 'General consultation',
           ],
           ['Date', longDay(new Date(slot.startsAt))],
           ['Time', `${clock(slot.startsAt)} – ${clock(slot.endsAt)}`],
@@ -133,17 +203,20 @@ export function SmartRequestScreen() {
   }
 
   const retrying = Boolean(
-    slot && created?.key === `${slot.id}|${category}|${specialty ?? ''}` && error
+    slot &&
+    created?.key ===
+      `${slot.id}|${category}|${specialty ?? ''}|${inPerson ? visitLocation.address : ''}` &&
+    error
   );
   const footer = (
-    <View className="gap-2 rounded-3xl bg-card p-3">
+    <View className="bg-card gap-2 rounded-3xl p-3">
       {error ? (
-        <Text role="alert" className="text-center text-xs leading-4.5 text-destructive">
+        <Text role="alert" className="text-destructive text-center text-xs leading-4.5">
           {error}
         </Text>
       ) : null}
       {missing.length ? (
-        <Text className="text-center text-xs text-muted-foreground">{`Still needed: ${missing.join(', ')}`}</Text>
+        <Text className="text-muted-foreground text-center text-xs">{`Still needed: ${missing.join(', ')}`}</Text>
       ) : null}
       <ActionButton
         size="md"
@@ -153,7 +226,9 @@ export function SmartRequestScreen() {
             : slot
               ? retrying
                 ? 'Try payment again'
-                : 'Send request'
+                : planCovers
+                  ? 'Send request · covered by your plan'
+                  : 'Send request'
               : 'Choose a time'
         }
         disabled={busy || missing.length > 0}
@@ -164,24 +239,86 @@ export function SmartRequestScreen() {
 
   return (
     <SubScreen
-      title="Next available doctor"
-      description="Tell us what's going on and we'll route it to approved doctors who can attend to you."
+      title={inPerson ? 'Book a home visit' : 'Next available doctor'}
+      description={
+        inPerson
+          ? 'Have a NairaClinic specialist visit you at home. Choose the time and address and we take care of the rest.'
+          : "Tell us what's going on and we'll route it to approved doctors who can attend to you."
+      }
       footer={footer}>
       <View className="gap-4">
-        <View className="gap-3 rounded-2xl bg-card p-4">
-          <Text className="text-[15px] font-bold">What kind of consultation?</Text>
-          <KindPicker<SmartCategory>
-            options={categoryOptions}
-            value={category}
-            onChange={(next) => {
-              setCategory(next);
-              if (next === 'general') setSpecialty(null);
-            }}
-          />
-          {category === 'specialist' ? (
-            <SpecialtyField value={specialty} onChange={setSpecialty} />
-          ) : null}
-        </View>
+        {inPerson ? (
+          <View className="bg-card gap-3 rounded-2xl p-4">
+            <Text className="text-[15px] font-bold">Where should the doctor come?</Text>
+            <AddressField
+              label="Address for the visit"
+              value={visitLocation}
+              onChange={setVisitLocation}
+            />
+            {isSpecialistSubscriber ? (
+              <Text className="text-muted-foreground text-xs leading-4.5">
+                {planCovers
+                  ? `Covered by your plan: ${allowance.inPersonLeft} home visit${allowance.inPersonLeft === 1 ? '' : 's'} left this month.`
+                  : planExhausted
+                    ? 'You have used your included home visits this month. This visit is paid.'
+                    : 'This visit is paid.'}
+              </Text>
+            ) : null}
+          </View>
+        ) : (
+          <View className="bg-card gap-3 rounded-2xl p-4">
+            {hideKinds ? null : (
+              <>
+                <Text className="text-[15px] font-bold">What kind of consultation?</Text>
+                <KindPicker<SmartCategory>
+                  options={categoryOptions}
+                  value={category}
+                  onChange={(next) => {
+                    setCategory(next);
+                    if (next === 'general') setSpecialty(null);
+                  }}
+                />
+              </>
+            )}
+            {category === 'specialist' ? (
+              <SpecialtyField
+                value={specialty}
+                onChange={setSpecialty}
+                planSpecialties={isSpecialistSubscriber ? planSpecialties : null}
+                disabled={isSpecialistSubscriber && !changingSpecialist}
+                open={pickerOpen}
+                onOpenChange={setPickerOpen}
+              />
+            ) : null}
+            {isSpecialistSubscriber && category === 'specialist' ? (
+              <View className="flex-row items-start justify-between gap-3">
+                <Text className="text-muted-foreground flex-1 text-xs leading-4.5">
+                  {offPlan
+                    ? "Not covered by your plan: you didn't pay for this specialist, so this visit is paid separately."
+                    : seat
+                      ? planCovers
+                        ? `Covered by your plan: ${seat.remaining} of ${seat.included} consultation${seat.included === 1 ? '' : 's'} left with this specialist this month.`
+                        : 'You have used your included consultations with this specialist this month. This visit is paid.'
+                      : 'Choose the specialist you need.'}
+                </Text>
+                {changingSpecialist ? null : (
+                  <Pressable
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    disabled={allowance.loading || !specialties.data?.length}
+                    onPress={() => {
+                      setChangingSpecialist(true);
+                      setPickerOpen(true);
+                    }}>
+                    <Text className="text-primary text-[13px] font-semibold">
+                      Change specialist
+                    </Text>
+                  </Pressable>
+                )}
+              </View>
+            ) : null}
+          </View>
+        )}
 
         <ScheduleSteps
           days={days}
@@ -211,19 +348,36 @@ export function SmartRequestScreen() {
             </Reveal>
             {quote && rateNgn !== null ? (
               <PriceSummary
-                label={category === 'specialist' ? 'Specialist consultation' : 'General consultation'}
+                label={
+                  inPerson
+                    ? 'Home visit'
+                    : category === 'specialist'
+                      ? 'Specialist consultation'
+                      : 'General consultation'
+                }
                 feeNgn={rateNgn}
                 serviceFeeNgn={quote.serviceFeeNgn}
-                included={false}
+                included={planCovers}
                 promo=""
                 onPromo={() => undefined}
                 allowPromo={false}
               />
             ) : null}
-            <PaymentOptions payment={payment} onChoice={setPicked} />
-            <Text className="px-1 text-center text-xs leading-4.5 text-muted-foreground">
-              Your wallet is used first, and you only pay the rest. Approved doctors who match can
-              then accept your request and attend to you.
+            {planCovers ? null : <PaymentOptions payment={payment} onChoice={setPicked} />}
+            <Text className="text-muted-foreground px-1 text-center text-xs leading-4.5">
+              {inPerson && planCovers
+                ? "No payment needed. Your plan covers this home visit. We'll confirm a doctor for you."
+                : inPerson && planExhausted
+                  ? "You have used your included home visits this month, so this visit is paid. After payment we'll confirm a doctor for you."
+                  : inPerson
+                    ? "After payment we'll confirm a doctor for your visit."
+                    : planCovers
+                      ? "No payment needed. Your plan covers this visit, and you only pay once a specialist's included consultations run out."
+                      : offPlan && isSpecialistSubscriber
+                        ? "This specialist isn't part of your plan, so this visit is paid. After payment, approved doctors who match your request can accept it and attend to you."
+                        : planExhausted
+                          ? 'Your included consultations with this specialist are used up for the month, so this visit is paid. After payment, approved doctors who match your request can accept it and attend to you.'
+                          : 'Your wallet is used first, and you only pay the rest. Approved doctors who match can then accept your request and attend to you.'}
             </Text>
           </>
         ) : null}

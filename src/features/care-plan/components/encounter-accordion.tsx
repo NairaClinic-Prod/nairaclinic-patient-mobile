@@ -23,7 +23,7 @@ import {
 } from 'lucide-react-native';
 import { ITEM_ENTER, ITEM_EXIT, LIST_LAYOUT } from '@/lib/motion';
 import * as React from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated, {
   ReduceMotion,
   useAnimatedStyle,
@@ -38,11 +38,13 @@ import { useMedicineReminderState } from '../reminder-state';
 import {
   MedicationRow,
   remindAbout,
+  viewLiveOrder,
   viewOrderPayment,
   type MedicationHandlers,
 } from './medication-row';
 import { SectionCard } from './section-card';
 import { TestRow, type TestHandlers } from './test-row';
+import { showWhyNotOrder } from './why-not-order-sheet';
 
 const TURN = {
   damping: 30,
@@ -109,6 +111,25 @@ function EncounterOrderButton({
     : !windowOpen
       ? ORDER_CLOSED_HINT
       : undefined;
+  // like a single medicine: unpaid shows its payment, a live request or order opens that one
+  const key = orderKeyOf(encounter);
+  const pending = orders.pendingOrder(key);
+  if (pending)
+    return (
+      <ActionButton
+        label="View payment status"
+        icon={CreditCard}
+        onPress={() => viewOrderPayment(pending)}
+      />
+    );
+  if (orders.isOpen(key))
+    return (
+      <ActionButton
+        label="View order"
+        icon={ShoppingBag}
+        onPress={() => viewLiveOrder(orders.liveTarget(key))}
+      />
+    );
   return (
     <ActionButton
       label="Order medicines"
@@ -117,7 +138,7 @@ function EncounterOrderButton({
       className={blocked ? 'opacity-45' : undefined}
       onPress={() => {
         if (blocked) {
-          if (reason) Alert.alert('Why can’t I order this?', reason);
+          if (reason) showWhyNotOrder(reason, 'medicine');
           return;
         }
         if (handlers?.onOrder) handlers.onOrder(actionable);
@@ -156,7 +177,7 @@ function EncounterTestsButton({
       className={blocked ? 'opacity-45' : undefined}
       onPress={() => {
         if (blocked) {
-          if (reason) Alert.alert('Why can’t I order this?', reason);
+          if (reason) showWhyNotOrder(reason, 'test');
           return;
         }
         if (handlers?.onOrderTests) handlers.onOrderTests(encounter);

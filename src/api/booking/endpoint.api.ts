@@ -176,9 +176,16 @@ export const bookingApi = {
         })(),
         sourceKind: 'in_app_referral',
         sourceDetail: sourceDetail(booking, { requestForm: 'smart-request-page' }),
+        ...(booking.visit === 'in_person' && booking.visitAddress
+          ? { visit: 'in_person', visitAddress: JSON.stringify(booking.visitAddress) }
+          : {}),
       }),
       timeoutMs: 60_000,
     }),
+
+  // a Specialist plan's included consultations or home visits pay for this one
+  payWithSubscription: (consultationId: string) =>
+    request<unknown>('/billing/consultations/pay-with-subscription', { body: { consultationId } }),
 
   reserveIncludedVisit: (subscriptionId: string, consultationId: string) =>
     request<{ alreadyPaid: boolean; visitId: string }>(

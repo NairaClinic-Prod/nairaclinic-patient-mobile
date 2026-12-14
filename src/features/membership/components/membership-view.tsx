@@ -18,10 +18,13 @@ import type { MembershipTier, PlanAudience } from '../types';
 function TierCard({
   tier,
   featured,
+  lower = false,
   onChoose,
 }: {
   tier: MembershipTier;
   featured: boolean;
+  // a cheaper plan than the current one: switching down is switched off for now
+  lower?: boolean;
   onChoose: (tier: MembershipTier) => void;
 }) {
   return (
@@ -52,13 +55,15 @@ function TierCard({
       <ActionButton
         size="md"
         variant={tier.contact ? 'outline' : 'primary'}
-        disabled={tier.priceNgn === 0}
+        disabled={tier.priceNgn === 0 || lower}
         label={
           tier.contact
             ? 'Contact us'
             : tier.priceNgn === 0
               ? 'Your free plan'
-              : `Choose ${tier.name}`
+              : lower
+                ? 'Not available right now'
+                : `Choose ${tier.name}`
         }
         onPress={() =>
           tier.contact ? Linking.openURL('https://nairaclinic.com/contact') : onChoose(tier)
@@ -116,8 +121,10 @@ export function MembershipView() {
   const shown = tiers.filter(
     (tier) =>
       tier.audience === audience &&
-      (!plan || (tier.id !== plan.id && (tier.priceNgn ?? Infinity) > price))
+      (!plan || tier.id !== plan.id)
   );
+  const isLower = (tier: MembershipTier) =>
+    Boolean(plan) && tier.priceNgn != null && tier.priceNgn < price;
   const left = current ? current.includedVisits - current.usedVisits : 0;
   const dueToday = quote.data?.amountDueKobo ?? (paying?.priceNgn ?? 0) * 100;
 
@@ -199,6 +206,7 @@ export function MembershipView() {
               key={tier.id}
               tier={tier}
               featured={RECOMMENDED_PLAN_BY_AUDIENCE[tier.audience] === tier.id}
+              lower={isLower(tier)}
               onChoose={setPaying}
             />
           ))

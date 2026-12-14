@@ -1,3 +1,4 @@
+import { PaySheet } from '@/features/payment/pay-sheet';
 import { ActionButton } from '@/components/shared/action-button';
 import { ButtonRow } from '@/components/shared/button-row';
 import { Sheet } from '@/components/shared/sheet';
@@ -126,7 +127,7 @@ type OrderDetailSheetProps = {
   startCancelling: boolean;
   onClose: () => void;
   onCancel: (id: string) => void;
-  onPay?: (id: string) => void;
+  onPay?: (id: string, paymentMethodId?: string) => void;
   busy?: boolean;
 };
 
@@ -139,9 +140,11 @@ export function OrderDetailSheet({
   busy,
 }: OrderDetailSheetProps) {
   const [confirming, setConfirming] = React.useState(startCancelling);
+  const [payOpen, setPayOpen] = React.useState(false);
 
   React.useEffect(() => {
     setConfirming(startCancelling);
+    setPayOpen(false);
   }, [startCancelling, order?.id]);
 
   const closedOut = order
@@ -207,9 +210,9 @@ export function OrderDetailSheet({
             {canPay ? (
               <ActionButton
                 size="md"
-                label={busy ? 'Paying…' : `Pay ${formatNaira(order.totalKobo ?? 0)}`}
+                label="Continue"
                 disabled={busy}
-                onPress={() => onPay?.(order.id)}
+                onPress={() => setPayOpen(true)}
               />
             ) : null}
           </ButtonRow>
@@ -218,7 +221,10 @@ export function OrderDetailSheet({
     </View>
   ) : undefined;
 
+  const total = order?.totalKobo ?? 0;
+  const medicinesKobo = Math.max(0, total - (order?.deliveryFeeKobo ?? 0) - (order?.serviceFeeKobo ?? 0));
   return (
+    <>
     <Sheet
       open={Boolean(order)}
       onClose={onClose}
@@ -357,5 +363,22 @@ export function OrderDetailSheet({
         </>
       ) : null}
     </Sheet>
+    <PaySheet
+      open={payOpen && canPay}
+      onBack={() => setPayOpen(false)}
+      subtitle={order ? `Check the total, then pay ${order.pharmacyName}.` : undefined}
+      summary={order ? `${order.reference} · ${order.items.length} ${order.items.length === 1 ? 'medicine' : 'medicines'}` : undefined}
+      totalKobo={canPay ? total : null}
+      lines={[
+        { label: 'Medicines', kobo: medicinesKobo },
+        { label: 'Delivery', kobo: order?.deliveryFeeKobo ?? 0 },
+        { label: 'Service fee', kobo: order?.serviceFeeKobo ?? 0 },
+      ].filter((line, index) => index === 0 || line.kobo > 0)}
+      busy={busy}
+      onPay={(paymentMethodId) => {
+        if (order) onPay?.(order.id, paymentMethodId);
+      }}
+    />
+    </>
   );
 }

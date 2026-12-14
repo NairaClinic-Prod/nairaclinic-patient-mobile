@@ -157,10 +157,10 @@ export function AuthLayout({
         pointerEvents="none"
         className="absolute -top-16 -right-20 size-64 rounded-full bg-[#92dcca]/50 dark:bg-[#3db3a8]/20"
       />
-      <View
+      {/* <View
         pointerEvents="none"
         className="absolute top-24 right-28 size-20 rounded-full bg-[#f3b46d]/35 dark:bg-[#f3b46d]/10"
-      />
+      /> */}
 
       <ScrollView
         ref={scrollRef as never}

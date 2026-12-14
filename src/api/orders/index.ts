@@ -82,9 +82,10 @@ export async function cancelOrder(id: string) {
   await refreshOrders();
 }
 
-export async function payOrder(id: string): Promise<PayOutcome> {
+export async function payOrder(id: string, paymentMethodId?: string): Promise<PayOutcome> {
   const outcome = await pay({
     endpoint: PAYMENT_ENDPOINTS.pharmacyRequest(id),
+    ...(paymentMethodId ? { body: { paymentMethodId } } : {}),
     callbackQuery: { order: id },
     unconfirmed: "We couldn't confirm your payment yet. Open the order again in a moment to see its status.",
   });
@@ -145,6 +146,8 @@ export async function orderFromPharmacies(input: {
   pharmacyIds: string[];
   expectedTotalKobo: number;
   allowPartial?: boolean;
+  // a saved card; without one the rest after the wallet goes to Paystack
+  paymentMethodId?: string;
 }): Promise<PayOutcome> {
   try {
     const reply = await request<{ requests: { id: string }[]; payment: PaymentReply }>(
@@ -155,6 +158,7 @@ export async function orderFromPharmacies(input: {
           expectedTotalKobo: input.expectedTotalKobo,
           callbackUrl: paymentCallback({ order: input.requestId }),
           ...(input.allowPartial ? { allowPartial: true } : {}),
+          ...(input.paymentMethodId ? { paymentMethodId: input.paymentMethodId } : {}),
         },
         timeoutMs: 45_000,
       }

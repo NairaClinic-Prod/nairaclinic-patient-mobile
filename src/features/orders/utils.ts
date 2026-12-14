@@ -36,8 +36,32 @@ export function orderTone(status: OrderStatus): PillTone {
   return 'inactive';
 }
 
-export const orderStatusLabel = (order: Pick<PharmacyOrder, 'status' | 'paymentPending'>) =>
-  order.paymentPending ? 'Payment pending' : ORDER_STATUS_LABEL[order.status];
+// past the one-month order window: a cancelled order reads "Expired" and nothing can be reordered
+export function pastOrderWindow(createdAt: string) {
+  const created = new Date(createdAt);
+  if (Number.isNaN(created.getTime())) return false;
+  const end = new Date(created);
+  end.setMonth(end.getMonth() + 1);
+  return end.getTime() < Date.now();
+}
+
+export const orderStatusLabel = (
+  order: Pick<PharmacyOrder, 'status' | 'paymentPending' | 'createdAt'>
+) =>
+  order.paymentPending
+    ? 'Payment pending'
+    : order.status === 'cancelled' && pastOrderWindow(order.createdAt)
+      ? 'Expired'
+      : ORDER_STATUS_LABEL[order.status];
+
+// closed and cancelled orders can go out again, until the one-month window ends
+export const canReorderOrder = (order: Pick<PharmacyOrder, 'status' | 'createdAt'>) =>
+  ['cancelled', 'declined', 'expired'].includes(order.status) && !pastOrderWindow(order.createdAt);
+
+export const canReorderRequest = (request: Pick<ShoppingRequest, 'status' | 'createdAt'>) =>
+  request.status !== 'expired' &&
+  !pastOrderWindow(request.createdAt) &&
+  (request.status === 'closed' || request.status === 'cancelled');
 
 export function statusLine(order: PharmacyOrder) {
   const priced = order.status === 'quoted' && order.totalKobo !== null;

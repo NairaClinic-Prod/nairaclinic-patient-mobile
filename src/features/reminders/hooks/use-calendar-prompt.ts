@@ -1,5 +1,5 @@
 import { createStore } from '@/lib/store';
-import * as Calendar from 'expo-calendar';
+import * as Calendar from 'expo-calendar/legacy';
 const SNOOZE_MS = 24 * 60 * 60 * 1000;
 
 type State = { ready: boolean; connected: boolean; snoozedUntil: number };

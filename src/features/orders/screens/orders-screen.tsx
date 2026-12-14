@@ -12,7 +12,7 @@ import { OrdersView } from '../components/orders-view';
 import { TodoView } from '../components/todo-view';
 import { useOrdersData } from '../hooks/use-orders';
 import { formatNaira, summarize } from '../utils';
-import { useOrderOpener } from '../ui-store';
+import { useOrderOpener, useRequestOpener } from '../ui-store';
 
 type Tab = 'todo' | 'orders';
 
@@ -21,9 +21,10 @@ export function OrdersScreen() {
   const [tab, setTab] = React.useState<Tab>('todo');
   const stats = summarize(data);
   const { orderId } = useOrderOpener();
+  const { requestId } = useRequestOpener();
 
-  // another screen asked for one order, so show the orders tab
-  if (orderId && tab !== 'orders') setTab('orders');
+  // another screen asked for one order or request, so show the orders tab
+  if ((orderId || requestId) && tab !== 'orders') setTab('orders');
 
   return (
     <BodyLayout scrollView tabBar className="gap-4" onRefresh={data.refresh}>

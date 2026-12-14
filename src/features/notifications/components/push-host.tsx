@@ -1,5 +1,5 @@
 import { useBiometricsOffer } from '@/lib/auth/offer-biometrics';
-import { openPath } from '@/lib/navigation';
+import { openNotification } from '@/lib/deep-link';
 import {
   askForPush,
   getPushAskedAt,
@@ -8,7 +8,6 @@ import {
   registerPush,
 } from '@/lib/push';
 import * as Notifications from 'expo-notifications';
-import { router } from 'expo-router';
 import * as React from 'react';
 import { AppState, Linking } from 'react-native';
 import { NotificationPermissionSheet } from './notification-permission-sheet';
@@ -51,9 +50,7 @@ export function PushHost() {
     const id = last.notification.request.identifier;
     if (handled.current === id) return;
     handled.current = id;
-    const path = last.notification.request.content.data?.path;
-    if (typeof path === 'string' && path) openPath(path);
-    else router.navigate('/notifications');
+    openNotification(last.notification.request.content.data);
   }, [last]);
 
   function close() {

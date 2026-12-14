@@ -6,6 +6,7 @@ import {
   type LabBooking,
   type LabCollection,
   type LabOption,
+  type LabQuote,
   type LabQuoteInput,
   type ResultDelivery,
 } from '@/api/labs';
@@ -22,6 +23,7 @@ import * as Haptics from 'expo-haptics';
 import * as React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import type { LocationDraft } from '../types';
+import type { PayLine } from '@/features/payment/pay-sheet';
 
 const DAYS_AHEAD = 14;
 const DAY_MS = 86_400_000;
@@ -36,13 +38,37 @@ type CheckoutInput = {
   location: LocationDraft;
   // Set when booking a price a laboratory replied with.
   responseId?: string;
+  // Set when booking an admin package at one of the labs that do all of it.
+  platformPackageId?: string;
 };
 
 export type LabCheckout = ReturnType<typeof useLabCheckout>;
 
+// what the pay step lists for a lab booking, the same lines the website shows
+export function labPayLines(pricing: LabQuote['pricing'] | undefined): PayLine[] {
+  if (!pricing) return [];
+  return [
+    { label: 'Tests', kobo: pricing.testsSubtotalKobo },
+    {
+      label: `Partner discount (${pricing.discountPercent}% off)`,
+      kobo: pricing.discountKobo,
+      tone: 'discount' as const,
+    },
+    { label: 'Home collection fee', kobo: pricing.collectionFeeKobo },
+    { label: 'Delivery fee', kobo: pricing.deliveryFeeKobo },
+    { label: 'NairaClinic service fee', kobo: pricing.serviceFeeKobo },
+  ].filter((line, index) => index === 0 || line.kobo > 0);
+}
+
 // Everything the checkout step needs: what the server says it costs, the times it can offer, what the
 // patient has picked, and what is still missing. The footer button uses the same state.
-export function useLabCheckout({ lab, collection: wanted, location, responseId }: CheckoutInput) {
+export function useLabCheckout({
+  lab,
+  collection: wanted,
+  location,
+  responseId,
+  platformPackageId,
+}: CheckoutInput) {
   const profile = useHomeProfile();
   const [collection, setCollection] = React.useState<LabCollection>(wanted);
   const [resultDelivery, setResultDelivery] = React.useState<ResultDelivery | null>(null);
@@ -91,10 +117,12 @@ export function useLabCheckout({ lab, collection: wanted, location, responseId }
             ...(resultDelivery ? { resultDelivery } : {}),
             ...(responseId
               ? { responseId }
-              : { testIds: lab.matched.flatMap((entry) => (entry.testId ? [entry.testId] : [])) }),
+              : platformPackageId
+                ? { platformPackageId }
+                : { testIds: lab.matched.flatMap((entry) => (entry.testId ? [entry.testId] : [])) }),
           }
         : null,
-    [lab, collection, resultDelivery, responseId]
+    [lab, collection, resultDelivery, responseId, platformPackageId]
   );
   const quote = useLabQuote(input);
   const priced = quote.data ?? null;
@@ -145,7 +173,7 @@ export function useLabCheckout({ lab, collection: wanted, location, responseId }
     problems.push('Delivery address');
   }
 
-  async function submit(onReturn?: () => void) {
+  async function submit(onReturn?: () => void, paymentMethodId?: string) {
     if (!input || !slot || !resultDelivery || problems.length)
       throw new Error(`Still needed: ${problems.join(', ')}.`);
     const body = {
@@ -163,7 +191,7 @@ export function useLabCheckout({ lab, collection: wanted, location, responseId }
     try {
       // A booking already started with these same choices is paid again, never started twice.
       const again = started?.key === key ? started.booking : null;
-      const result = await bookAndPay(body, again, onReturn);
+      const result = await bookAndPay(body, again, onReturn, paymentMethodId);
       setStarted({ key, booking: result.booking });
       return result;
     } finally {

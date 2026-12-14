@@ -8,6 +8,7 @@ export function toNotificationRow(raw: RawNotification): NotificationRow {
     type: raw.type,
     createdAt: raw.createdAt,
     isRead: raw.isRead,
+    data: (raw.dataJson ?? undefined) as Record<string, unknown> | undefined,
     ...(typeof raw.dataJson?.path === 'string' && raw.dataJson.path
       ? { path: raw.dataJson.path }
       : {}),

@@ -51,3 +51,25 @@ export async function cancelMembershipRenewal() {
   await membershipApi.cancelRenewal();
   await queryClient.invalidateQueries({ queryKey: membershipKeys.me });
 }
+
+// What the patient's plan still includes this month, read the same way on the website.
+export function usePlanAllowance() {
+  const account = useMembershipAccount();
+  const subscription = account.data?.subscription ?? null;
+  const usage = subscription?.usage ?? null;
+  const planSpecialties = subscription?.focus?.specialties ?? [];
+  const permissions = subscription?.plan.permissions ?? null;
+  const specialistPlan = Boolean(permissions?.specialistConsultations);
+  return {
+    loading: account.isPending,
+    // a Specialist plan covers the specialists the patient chose when subscribing
+    isSpecialistSubscriber: specialistPlan && planSpecialties.length > 0,
+    specialistPlan,
+    planSpecialties,
+    seats: subscription?.focus?.seats ?? {},
+    poolLeft: usage?.remainingSpecialistConsultations ?? 0,
+    planHasInPerson: Boolean(permissions?.inPersonVisit),
+    inPersonLeft: usage?.remainingInPersonVisits ?? 0,
+    usage,
+  };
+}

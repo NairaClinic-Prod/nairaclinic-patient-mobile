@@ -1,4 +1,6 @@
 import { ConsultationSheet } from '@/features/consultations/components/consultation-sheet';
+import { WhyNotOrderSheet } from '@/features/care-plan/components/why-not-order-sheet';
+import { OpenedLabBookingSheet } from '@/features/orders/components/lab-bookings-section';
 import { ExternalRecordSheet } from '@/features/care-plan/components/external-record-sheet';
 import { PushHost } from '@/features/notifications/components/push-host';
 import { MakeOrderSheet } from '@/features/make-order/components/make-order-sheet';
@@ -37,6 +39,8 @@ export default function ProtectedLayout() {
       <MakeOrderSheet />
       <ExternalRecordSheet />
       <ConsultationSheet />
+      <OpenedLabBookingSheet />
+      <WhyNotOrderSheet />
       <PushHost />
     </>
   );

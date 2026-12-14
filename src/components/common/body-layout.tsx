@@ -7,8 +7,10 @@ import { COLLAPSING_TAB_HEADER, SCREEN_PADDING_X } from '@/constants/ui';
 import { useColor } from '@/hooks/use-color';
 import { cn } from '@/lib/utils';
 import { useScreenInsets } from '@/hooks/use-screen-insets';
+import { BlurTargetView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as React from 'react';
+import type { ComponentRef } from 'react';
 import * as Haptics from 'expo-haptics';
 import { KeyboardAvoidingView, Platform, RefreshControl, StyleSheet, View } from 'react-native';
 import Animated, {
@@ -58,6 +60,7 @@ export function BodyLayout({
   const active = fixed || collapsing;
   const scrollY = useSharedValue(0);
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  const blurTarget = React.useRef<ComponentRef<typeof View>>(null);
   const [info, setInfo] = React.useState<HeaderBarInfo | null>(null);
 
   const register = React.useCallback(
@@ -157,18 +160,21 @@ export function BodyLayout({
       <ScrollContext.Provider value={scrollApi}>
         <RefreshContext.Provider value={pulling}>
           <View className="flex-1 bg-background">
-            {gradient ? (
-              <LinearGradient
-                pointerEvents="none"
-                colors={[color.gradientStart, color.gradientMid, color.gradientEnd]}
-                locations={[0, 0.5, 1]}
-                style={StyleSheet.absoluteFill}
-              />
-            ) : null}
-            {body}
+            <BlurTargetView ref={blurTarget} style={styles.target}>
+              {gradient ? (
+                <LinearGradient
+                  pointerEvents="none"
+                  colors={[color.gradientStart, color.gradientMid, color.gradientEnd]}
+                  locations={[0, 0.5, 1]}
+                  style={StyleSheet.absoluteFill}
+                />
+              ) : null}
+              {body}
+            </BlurTargetView>
             {active && info && (fixed ? info.content : info.title) ? (
               <HeaderBar
                 scrollY={scrollY}
+                blurTarget={blurTarget}
                 info={info}
                 fixed={fixed}
                 gutter={padding ? SCREEN_PADDING_X : 0}
@@ -180,3 +186,5 @@ export function BodyLayout({
     </HeaderBarContext.Provider>
   );
 }
+
+const styles = StyleSheet.create({ target: { flex: 1 } });

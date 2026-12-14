@@ -128,4 +128,7 @@ export type SmartBooking = BookingRequest & {
   scheduledAtUtc: string;
   category: SmartCategory;
   specialty: string | null;
+  // a home visit: NairaClinic finds the doctor and sends them to this address
+  visit?: 'in_person';
+  visitAddress?: import('../orders/type').DeliveryLocationBody;
 };

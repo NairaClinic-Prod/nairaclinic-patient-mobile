@@ -174,17 +174,25 @@ export async function refreshLabs() {
 export async function bookAndPay(
   body: NewLabBooking,
   started?: LabBooking | null,
-  onReturn?: () => void
+  onReturn?: () => void,
+  paymentMethodId?: string
 ): Promise<{ booking: LabBooking; outcome: PayOutcome }> {
   const booking = started ?? toBooking(await labsApi.createBooking(body));
-  const outcome = await payBooking(booking.id, onReturn);
+  const outcome = await payBooking(booking.id, onReturn, paymentMethodId);
   await refreshLabs();
   return { booking, outcome };
 }
 
-export async function payBooking(id: string, onReturn?: () => void): Promise<PayOutcome> {
+export async function payBooking(
+  id: string,
+  onReturn?: () => void,
+  paymentMethodId?: string
+): Promise<PayOutcome> {
   const reply = await request<{ payment: PaymentReply }>(PAYMENT_ENDPOINTS.labBooking(id), {
-    body: { callbackUrl: paymentCallback({ booking: id }) },
+    body: {
+      callbackUrl: paymentCallback({ booking: id }),
+      ...(paymentMethodId ? { paymentMethodId } : {}),
+    },
     timeoutMs: 45_000,
   });
   const outcome = await settlePayment(

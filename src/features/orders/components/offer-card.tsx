@@ -3,10 +3,14 @@ import { StatusPill } from '@/components/shared/status-pill';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
-import { Check, Clock, MapPin, X } from 'lucide-react-native';
-import { View } from 'react-native';
+import { Check, ChevronDown, Clock, Info, MapPin, X } from 'lucide-react-native';
+import * as React from 'react';
+import { Pressable, View } from 'react-native';
 import type { PharmacyOffer, RequestItem } from '../types';
 import { distanceLabel, formatNaira, hasLine } from '../utils';
+
+const MISSING_INLINE = 2;
+const OFFER_NAMES_SHOWN = 3;
 
 type OfferCardProps = {
   offer: PharmacyOffer;
@@ -21,6 +25,25 @@ export function OfferCard({ offer, items, lowest, picked, disabled, onToggle }: 
   const covers = offer.covers;
   const waiting = covers === 0 && !offer.replied && offer.asked;
   const full = covers === items.length;
+  const [missingOpen, setMissingOpen] = React.useState(false);
+  const [expanded, setExpanded] = React.useState(false);
+  // a partial offer says which medicines it leaves out, so it isn't compared as a full basket
+  const missing = waiting
+    ? []
+    : items.filter((item) => !hasLine(offer, item)).map((item) => item.name);
+  const showMissing = missing.length > 0 && missing.length < items.length;
+  const missingMany = missing.length > MISSING_INLINE;
+  // collapsed, the card says in one line what the pharmacy has; "All N" opens every medicine
+  const hasNames = items
+    .filter((item) => hasLine(offer, item))
+    .map((item) => `${item.name} × ${item.quantity} ${item.quantity === 1 ? 'pack' : 'packs'}`);
+  const shownNames = hasNames.slice(0, OFFER_NAMES_SHOWN);
+  const moreCount = items.length - shownNames.length;
+  const summary = shownNames.length
+    ? shownNames.join(' · ')
+    : waiting
+      ? "Waiting for this pharmacy's prices"
+      : 'None of your medicines yet';
 
   return (
     <PressableScale
@@ -82,34 +105,107 @@ export function OfferCard({ offer, items, lowest, picked, disabled, onToggle }: 
         </View>
       </View>
 
-      <View className="gap-1.5">
-        {items.map((item) => {
-          const has = hasLine(offer, item);
-          const line = offer.lines.find((entry) => entry.itemId === item.id);
-          return (
-            <View key={item.id} className="flex-row items-center justify-between gap-3">
-              <View className="min-w-0 flex-1 flex-row items-center gap-2">
-                <Icon
-                  as={has ? Check : X}
-                  className={cn('size-4', has ? 'text-success' : 'text-muted-foreground')}
-                />
-                <Text
-                  numberOfLines={1}
-                  className={cn('flex-1 text-[13px]', !has && 'text-muted-foreground')}>
-                  {item.name}
+      <View className="flex-row items-start justify-between gap-3">
+        <Text className="text-muted-foreground min-w-0 flex-1 text-[13px] leading-5">
+          {summary}
+          {shownNames.length && moreCount > 0 ? (
+            <Text className="text-foreground text-[13px] font-medium">
+              {` + ${moreCount} more ${moreCount === 1 ? 'medicine' : 'medicines'}`}
+            </Text>
+          ) : null}
+        </Text>
+        <Pressable
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={
+            expanded
+              ? 'Hide medicines'
+              : `Show all ${items.length} ${items.length === 1 ? 'medicine' : 'medicines'}`
+          }
+          onPress={() => setExpanded((value) => !value)}
+          className="flex-row items-center gap-1">
+          <Text className="text-muted-foreground text-xs">
+            {expanded ? 'Hide' : `All ${items.length}`}
+          </Text>
+          <Icon
+            as={ChevronDown}
+            className={cn('text-muted-foreground size-4', expanded && 'rotate-180')}
+          />
+        </Pressable>
+      </View>
+      {expanded ? (
+        <View className="gap-1.5">
+          {items.map((item) => {
+            const has = hasLine(offer, item);
+            const line = offer.lines.find((entry) => entry.itemId === item.id);
+            return (
+              <View key={item.id} className="flex-row items-center justify-between gap-3">
+                <View className="min-w-0 flex-1 flex-row items-center gap-2">
+                  <Icon
+                    as={has ? Check : X}
+                    className={cn('size-4', has ? 'text-success' : 'text-muted-foreground')}
+                  />
+                  <Text
+                    numberOfLines={1}
+                    className={cn('flex-1 text-[13px]', !has && 'text-muted-foreground')}>
+                    {item.name}
+                  </Text>
+                </View>
+                <Text className="text-muted-foreground text-[13px]">
+                  {has && line?.unitPriceKobo
+                    ? `${item.quantity} × ${formatNaira(line.unitPriceKobo)}`
+                    : waiting
+                      ? 'Waiting for price'
+                      : 'Not available'}
                 </Text>
               </View>
-              <Text className="text-muted-foreground text-[13px]">
-                {has && line?.unitPriceKobo
-                  ? `${item.quantity} × ${formatNaira(line.unitPriceKobo)}`
-                  : waiting
-                    ? 'Waiting for price'
-                    : 'Not available'}
-              </Text>
+            );
+          })}
+        </View>
+      ) : null}
+
+      {showMissing ? (
+        <View className="bg-warning-soft gap-2 rounded-xl px-3 py-2.5">
+          <View className="flex-row items-start gap-2">
+            <Icon as={Info} className="text-warning mt-0.5 size-4" />
+            <Text className="text-warning flex-1 text-[13px] leading-5">
+              {`${
+                missingMany
+                  ? `This offer leaves out ${missing.length} medicines.`
+                  : `This offer excludes ${missing.join(' and ')}.`
+              } Compare it as a partial basket, not a full-prescription total.`}
+            </Text>
+            {missingMany ? (
+              <Pressable
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  missingOpen
+                    ? 'Hide left-out medicines'
+                    : `Show the ${missing.length} left-out medicines`
+                }
+                onPress={() => setMissingOpen((value) => !value)}>
+                <Icon
+                  as={ChevronDown}
+                  className={cn('text-warning size-4', missingOpen && 'rotate-180')}
+                />
+              </Pressable>
+            ) : null}
+          </View>
+          {missingMany && missingOpen ? (
+            <View className="gap-1 pl-6">
+              {missing.map((name, index) => (
+                <View key={`${name}-${index}`} className="flex-row items-center gap-2">
+                  <Icon as={X} className="text-warning size-3.5" />
+                  <Text numberOfLines={1} className="text-warning flex-1 text-[13px]">
+                    {name}
+                  </Text>
+                </View>
+              ))}
             </View>
-          );
-        })}
-      </View>
+          ) : null}
+        </View>
+      ) : null}
 
       {offer.estimatedTotalKobo > 0 ? (
         <View className="border-border gap-0.5 border-t pt-2">

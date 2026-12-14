@@ -1,0 +1,101 @@
+import { openConsultation } from '@/features/consultations/ui-store';
+import {
+  showLabBooking,
+  showLabRequest,
+  showOrder,
+  showRequest,
+} from '@/features/orders/ui-store';
+import { goToMain, openPath } from '@/lib/navigation';
+
+// What a notification carries: its dataJson, with every value a string when it came by push.
+export type NotificationData = Record<string, unknown> | null | undefined;
+
+// Where to go, and what to open on top once there.
+type Target = { path: string; then?: () => void };
+
+const text = (data: NotificationData, key: string) => {
+  const value = data?.[key];
+  return typeof value === 'string' && value ? value : null;
+};
+
+// the tab first, then the item, once the tab has mounted
+const onOrders = (open: () => void): Target => ({ path: '/orders', then: open });
+const consultation = (id: string): Target => ({ path: '/home', then: () => openConsultation(id) });
+
+// The patient website's addresses, turned into the app's own screens.
+function fromWebPath(webPath: string): Target | null {
+  const [pathname = '', search = ''] = webPath.split('?');
+  const params = new URLSearchParams(search);
+  const view = params.get('view');
+  if (pathname === '/patients/orders' && view) return onOrders(() => showOrder(view));
+  const replies = pathname.match(/^\/patients\/orders\/requests\/([^/]+)/);
+  if (replies?.[1]) {
+    const id = decodeURIComponent(replies[1]);
+    return onOrders(() => showRequest(id));
+  }
+  const call = params.get('consultationId');
+  if (pathname.startsWith('/patients/call') && call) return consultation(call);
+  const doctor = pathname.match(/^\/doctor\/([^/]+)/);
+  if (doctor?.[1]) return { path: `/book/doctor/${doctor[1]}` };
+  const map: Record<string, string> = {
+    '/patients': '/home',
+    '/patients/consult': '/book',
+    '/patients/orders': '/orders',
+    '/patients/labs': '/lab',
+    '/patients/records': '/records',
+    '/patients/care-plan': '/records',
+    '/patients/wallet': '/wallet',
+    '/patients/subscription': '/membership',
+    '/patients/membership': '/membership',
+    '/patients/doctor-plans': '/doctor-plans',
+    '/patients/reminders': '/reminders',
+    '/patients/notifications': '/notifications',
+    '/patients/settings': '/settings',
+    '/patients/profile': '/profile',
+  };
+  if (map[pathname]) return { path: map[pathname] };
+  // already an app path
+  if (pathname.startsWith('/') && !pathname.startsWith('/patients')) return { path: webPath };
+  return null;
+}
+
+// Where a notification leads: the exact screen and item it is about, never just the home page when
+// the data says more. Every new notification kind must be handled here (see AGENTS.md "Push deep links").
+export function resolveNotification(data: NotificationData): Target {
+  const kind = text(data, 'kind') ?? '';
+  const requestId = text(data, 'requestId');
+  if (kind === 'pharmacy_request' && requestId) return onOrders(() => showOrder(requestId));
+  const shoppingRequestId = text(data, 'shoppingRequestId');
+  if (shoppingRequestId) return onOrders(() => showRequest(shoppingRequestId));
+  const bookingId = text(data, 'bookingId');
+  if (kind === 'lab_booking' && bookingId)
+    return { path: '/lab', then: () => showLabBooking(bookingId) };
+  if (kind === 'lab_request' && requestId) return onOrders(() => showLabRequest(requestId));
+  if (kind.startsWith('doctor_plan')) return { path: '/doctor-plans' };
+  if (
+    kind.startsWith('subscription') ||
+    kind === 'downgrade_scheduled' ||
+    kind === 'renewal' ||
+    kind === 'patient_subscription_member'
+  )
+    return { path: '/membership' };
+  if (kind === 'reminder' || text(data, 'reminderId')) return { path: '/reminders' };
+  if (kind === 'topup') return { path: '/wallet' };
+  const consultationId = text(data, 'consultationId');
+  if (consultationId) return consultation(consultationId);
+  const path = text(data, 'path');
+  if (path) {
+    const mapped = fromWebPath(path);
+    if (mapped) return mapped;
+  }
+  return { path: '/notifications' };
+}
+
+export const notificationTarget = (data: NotificationData) => resolveNotification(data).path;
+
+export function openNotification(data: NotificationData) {
+  const target = resolveNotification(data);
+  if (target.path === '/home') goToMain('/home');
+  else openPath(target.path);
+  if (target.then) setTimeout(target.then, 350);
+}

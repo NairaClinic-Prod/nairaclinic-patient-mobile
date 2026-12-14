@@ -1,19 +1,18 @@
-const { withDangerousMod } = require('expo/config-plugins');
+const { withDangerousMod, withEntitlementsPlist, withPodfile } = require('expo/config-plugins');
 const fs = require('fs');
 const path = require('path');
 
 // react-native-maps 1.29 ships Google Maps as the 'Google' subspec of react-native-maps. Expo's own
 // Podfile line still asks for an old pod name that no longer exists, which breaks `pod install`.
+// It edits the Podfile through the same Podfile mod react-native-maps uses, so it runs after that line is written.
 const withGoogleMapsPod = (config) =>
-  withDangerousMod(config, [
-    'ios',
-    (current) => {
-      const file = path.join(current.modRequest.platformProjectRoot, 'Podfile');
-      const text = fs.readFileSync(file, 'utf8');
-      fs.writeFileSync(file, text.replace(/pod 'react-native-google-maps'/g, "pod 'react-native-maps/Google'"));
-      return current;
-    },
-  ]);
+  withPodfile(config, (current) => {
+    current.modResults.contents = current.modResults.contents.replace(
+      /pod 'react-native-google-maps'/g,
+      "pod 'react-native-maps/Google'"
+    );
+    return current;
+  });
 
 // Xcode 27 beta compiles `compiler(>=6.4)` but its SDK has no iOS 27.1 `axisBehavior` yet, which stops
 // expo-dev-launcher from building. Skip that one line until the SDK catches up (safe to repeat).
@@ -33,13 +32,23 @@ const withDevLauncherFix = (config) =>
     },
   ]);
 
+// A free personal Apple team can't sign push notifications, so local Xcode builds leave push out.
+// EAS builds sign with the company team and keep it. Set LOCAL_PUSH=1 before prebuild to keep it in a local build signed by a paid team.
+const withoutPushLocally = (config) =>
+  process.env.EAS_BUILD || process.env.LOCAL_PUSH === '1'
+    ? config
+    : withEntitlementsPlist(config, (current) => {
+        delete current.modResults['aps-environment'];
+        return current;
+      });
+
 // Test builds keep the current iOS bundle id. Only the production profile uses the real one that matches the Firebase iOS app.
 const PRODUCTION_BUNDLE_ID = 'com.nairaclinic.mobile';
 
 // Adds the Google Maps key from .env to the native iOS and Android config, so the map is Google Maps and not Apple Maps.
 module.exports = ({ config }) => {
   const key = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ?? '';
-  return withDevLauncherFix(withGoogleMapsPod({
+  return withoutPushLocally(withDevLauncherFix(withGoogleMapsPod({
     ...config,
     ios: {
       ...config.ios,
@@ -52,5 +61,5 @@ module.exports = ({ config }) => {
       ...(process.env.GOOGLE_SERVICES_JSON ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON } : {}),
       config: { ...config.android?.config, googleMaps: { apiKey: key } },
     },
-  }));
+  })));
 };

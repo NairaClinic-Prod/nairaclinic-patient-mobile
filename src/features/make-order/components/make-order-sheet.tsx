@@ -1,3 +1,4 @@
+import { PaySheet } from '@/features/payment/pay-sheet';
 import { askLabs, labKeys, labsApi, toLabOption, type PriceRequest } from '@/api/labs';
 import { queryClient } from '@/api/query-client';
 import { PriceChangedError, createRequest, orderFromPharmacies, sendRequest } from '@/api/orders';
@@ -24,7 +25,7 @@ import { closeMakeOrder, useMakeOrderRequest } from '../store';
 import { ChooseStep } from '../steps/choose-step';
 import { PickStep, pickNote } from '../steps/pick-step';
 import { LabResults, PharmacyResults, labTotalKobo, type Selection } from '../steps/results-step';
-import { LabCheckoutStep, useLabCheckout } from '../steps/lab-checkout';
+import { LabCheckoutStep, labPayLines, useLabCheckout } from '../steps/lab-checkout';
 import { SentStep } from '../steps/sent-step';
 import { WhereStep } from '../steps/where-step';
 import {
@@ -123,6 +124,7 @@ export function MakeOrderSheet() {
   const [sendAll, setSendAll] = React.useState(false);
   const [requestId, setRequestId] = React.useState<string | null>(null);
   const [labChosen, setLabChosen] = React.useState<LabResult | null>(null);
+  const [labPayOpen, setLabPayOpen] = React.useState(false);
   const profile = useHomeProfile();
   const checkout = useLabCheckout({
     lab: labChosen,
@@ -145,15 +147,23 @@ export function MakeOrderSheet() {
   const source: OrderSource | null =
     kind && sourceId ? (sourcesFor(kind).find((entry) => entry.id === sourceId) ?? null) : null;
 
-  const chooseSource = React.useCallback((entry: OrderSource, names?: string[] | null) => {
-    setSourceId(entry.id);
-    setPicked(
-      Object.fromEntries(
-        entry.items.map((item) => [item.name, !names || names.includes(item.name) ? 1 : 0])
-      )
-    );
-    setStage('items');
-  }, []);
+  const chooseSource = React.useCallback(
+    (entry: OrderSource, names?: string[] | null, packs?: Record<string, number> | null) => {
+      setSourceId(entry.id);
+      setPicked(
+        Object.fromEntries(
+          entry.items.map((item) => {
+            // an order names a medicine without its strength, the prescription line has both
+            const key = names?.find((name) => item.name === name || item.name.startsWith(`${name} `));
+            if (names && !key) return [item.name, 0];
+            return [item.name, key && packs?.[key] ? Math.min(20, packs[key]) : 1];
+          })
+        )
+      );
+      setStage('items');
+    },
+    []
+  );
 
   React.useEffect(() => {
     if (request.open) return;
@@ -184,10 +194,12 @@ export function MakeOrderSheet() {
       setKind(request.kind);
       setCollection(request.kind === 'medication' ? 'delivery' : 'lab_visit');
       setStage('pick');
-      const match = request.sourceId
-        ? sourcesFor(request.kind).find((entry) => entry.id === request.sourceId)
-        : undefined;
-      if (match) chooseSource(match, request.names);
+      const match = sourcesFor(request.kind).find(
+        (entry) =>
+          (request.sourceId && entry.id === request.sourceId) ||
+          (request.prescriptionId && entry.prescriptionId === request.prescriptionId)
+      );
+      if (match) chooseSource(match, request.names, request.packs);
     }
     // Only a new request restarts the flow; edits to the care plan underneath must not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -376,7 +388,8 @@ export function MakeOrderSheet() {
     });
   }
 
-  async function payLab() {
+  async function payLab(paymentMethodId?: string) {
+    setLabPayOpen(false);
     // The checkout stays on screen while Paystack is open. The confirmation opens only once the
     // patient is back in the app, in a "not yet confirmed" state, then flips when the payment
     // verifies.
@@ -385,7 +398,7 @@ export function MakeOrderSheet() {
       const result = await checkout.submit(() => {
         setSent({ mode: 'confirming', name: labChosen?.labName ?? null, reference: '' });
         setStage('sent');
-      });
+      }, paymentMethodId);
       if (!result.outcome.paid) {
         setStage('checkout');
         Alert.alert('Payment not confirmed', result.outcome.message);
@@ -595,13 +608,7 @@ export function MakeOrderSheet() {
           />
           <ActionButton
             size="md"
-            label={
-              checkout.busy
-                ? 'Booking…'
-                : checkout.priced
-                  ? `Pay ${formatNaira(checkout.priced.pricing.totalKobo)}`
-                  : 'Pay'
-            }
+            label={checkout.busy ? 'Booking…' : 'Continue'}
             className="flex-[1.4]"
             disabled={
               checkout.busy ||
@@ -609,7 +616,7 @@ export function MakeOrderSheet() {
               checkout.quote.isFetching ||
               checkout.slots.isFetching
             }
-            onPress={payLab}
+            onPress={() => setLabPayOpen(true)}
           />
         </View>
       </View>
@@ -740,6 +747,16 @@ export function MakeOrderSheet() {
           <SentStep kind={kind} mode={sent.mode} name={sent.name} reference={sent.reference} />
         ) : null}
       </Sheet>
+      <PaySheet
+        open={labPayOpen && stage === 'checkout' && Boolean(checkout.priced)}
+        onBack={() => setLabPayOpen(false)}
+        subtitle="Check the total, then pay to book."
+        summary={`${wanted.length} ${wanted.length === 1 ? 'test' : 'tests'}${labChosen ? ` · ${labChosen.labName}` : ''}`}
+        totalKobo={checkout.priced?.pricing.totalKobo ?? null}
+        lines={labPayLines(checkout.priced?.pricing)}
+        busy={checkout.busy || busy}
+        onPay={(paymentMethodId) => payLab(paymentMethodId)}
+      />
     </>
   );
 }

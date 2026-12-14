@@ -1,4 +1,4 @@
-import { openPath } from '@/lib/navigation';
+import { notificationTarget, openNotification } from '@/lib/deep-link';
 import { ActionButton } from '@/components/shared/action-button';
 import { EmptyState } from '@/components/shared/empty-state';
 import { PressableScale } from '@/components/shared/pressable-scale';
@@ -51,7 +51,8 @@ export function NotificationsView() {
               role="button"
               onPress={() => {
                 if (!row.isRead) markNotificationRead(row.id);
-                if (row.path) openPath(row.path);
+                // opens the exact screen the notification is about
+                if (notificationTarget(row.data) !== '/notifications') openNotification(row.data);
               }}
               className={cn(
                 'flex-row gap-3 px-4 py-3.5',

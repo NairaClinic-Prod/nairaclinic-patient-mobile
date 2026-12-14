@@ -20,7 +20,7 @@ export function AppointmentRow({ appointment, ready, last, onPress }: Appointmen
   const parts = dateParts(appointment.scheduledAtUtc);
   const inPerson = appointment.isInPerson;
   const chip = ready ? 'Join now' : relativeDay(appointment.scheduledAtUtc);
-  const detail = `${inPerson ? 'In person' : kindLabel(appointment, 'Video call')} · ${formatWhen(appointment.scheduledAtUtc)}${
+  const detail = `${inPerson ? 'Home visit' : kindLabel(appointment, 'Video call')} · ${formatWhen(appointment.scheduledAtUtc)}${
     appointment.durationMins ? ` · ${appointment.durationMins} min` : ''
   }`;
 

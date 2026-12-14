@@ -4,13 +4,18 @@ import { Text } from '@/components/ui/text';
 import { View } from 'react-native';
 import { MEDICINES_SHOWN } from '../constants';
 import type { ShoppingRequest } from '../types';
-import { formatWhen, medicineLine, plural } from '../utils';
+import { canReorderRequest, formatWhen, medicineLine, pastOrderWindow, plural } from '../utils';
 
-type ClosedRequestCardProps = { request: ShoppingRequest; onOpen: () => void };
+type ClosedRequestCardProps = {
+  request: ShoppingRequest;
+  onOpen: () => void;
+  onReorder: () => void;
+};
 
-export function ClosedRequestCard({ request, onOpen }: ClosedRequestCardProps) {
-  const expired = request.status === 'expired';
+export function ClosedRequestCard({ request, onOpen, onReorder }: ClosedRequestCardProps) {
+  const expired = request.status === 'expired' || pastOrderWindow(request.createdAt);
   const timedOut = request.status === 'closed';
+  const reorder = canReorderRequest(request);
   const names = request.items.map(medicineLine);
 
   return (
@@ -30,12 +35,25 @@ export function ClosedRequestCard({ request, onOpen }: ClosedRequestCardProps) {
       <View className="border-border gap-3 border-t pt-3">
         <Text className="text-muted-foreground text-[13px] leading-5">
           {expired
-            ? 'This prescription is past its one-month order window.'
+            ? "This prescription is past its one-month order window, so it can't be ordered any more."
             : timedOut
-              ? 'No pharmacy replied in time, so this request closed. You can make a new order any time.'
-              : 'You cancelled this request.'}
+              ? 'No pharmacy replied in time, so this request closed. Tap Reorder to send it again.'
+              : 'You cancelled this request. Tap Reorder to send it again.'}
         </Text>
-        <ActionButton size="md" label="View request" onPress={onOpen} />
+        {reorder ? (
+          <View className="flex-row gap-2">
+            <ActionButton size="md" label="Reorder" onPress={onReorder} className="flex-[3]" />
+            <ActionButton
+              size="md"
+              variant="outline"
+              label="View request"
+              onPress={onOpen}
+              className="flex-[2]"
+            />
+          </View>
+        ) : (
+          <ActionButton size="md" label="View request" onPress={onOpen} />
+        )}
       </View>
     </View>
   );

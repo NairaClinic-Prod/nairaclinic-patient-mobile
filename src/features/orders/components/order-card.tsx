@@ -6,6 +6,7 @@ import { Lock, MapPin, Pill, Truck } from 'lucide-react-native';
 import { View } from 'react-native';
 import type { PharmacyOrder } from '../types';
 import {
+  canReorderOrder,
   formatWhen,
   orderStatusLabel,
   orderTone,
@@ -18,9 +19,11 @@ type OrderCardProps = {
   order: PharmacyOrder;
   onOpen: () => void;
   onCancel: () => void;
+  onReorder: () => void;
 };
 
-export function OrderCard({ order, onOpen, onCancel }: OrderCardProps) {
+export function OrderCard({ order, onOpen, onCancel, onReorder }: OrderCardProps) {
+  const reorder = canReorderOrder(order);
   const place = [order.deliveryArea, order.pharmacyState].filter(Boolean).join(', ');
 
   return (
@@ -58,6 +61,18 @@ export function OrderCard({ order, onOpen, onCancel }: OrderCardProps) {
           <Text className="text-muted-foreground text-xs">{paymentLabel(order)}</Text>
         </View>
       </View>
+      {reorder ? (
+        <View className="flex-row gap-2">
+          <ActionButton size="md" label="Reorder" onPress={onReorder} className="flex-[3]" />
+          <ActionButton
+            size="md"
+            label="View order"
+            variant="outline"
+            onPress={onOpen}
+            className="flex-[2]"
+          />
+        </View>
+      ) : (
       <View className="flex-row gap-2">
         <ActionButton size="md" label={primaryLabel(order)} onPress={onOpen} className="flex-[3]" />
         {order.cancellable ? (
@@ -70,6 +85,7 @@ export function OrderCard({ order, onOpen, onCancel }: OrderCardProps) {
           />
         ) : null}
       </View>
+      )}
     </View>
   );
 }

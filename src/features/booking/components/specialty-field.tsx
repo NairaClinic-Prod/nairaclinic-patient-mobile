@@ -22,13 +22,61 @@ export function specialtyName(slug: string | null | undefined, all?: SpecialtyOp
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-type SpecialtyFieldProps = { value: string | null; onChange: (slug: string) => void };
+type SpecialtyFieldProps = {
+  value: string | null;
+  onChange: (slug: string) => void;
+  // a Specialist plan subscriber sees the specialists they paid for first, tagged, then the rest as pay per visit
+  planSpecialties?: string[] | null;
+  // locked until the subscriber asks to change specialist
+  disabled?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+};
 
-export function SpecialtyField({ value, onChange }: SpecialtyFieldProps) {
-  const [open, setOpen] = React.useState(false);
+const TAGS = {
+  paid: { text: 'Paid · in your plan', className: 'bg-secondary', textClass: 'text-primary' },
+  unpaid: { text: 'Not paid · pay per visit', className: 'bg-warning-soft', textClass: 'text-warning' },
+} as const;
+
+function OptionTag({ tag }: { tag?: keyof typeof TAGS }) {
+  if (!tag) return null;
+  return (
+    <View className={cn('rounded-full px-2.5 py-0.5', TAGS[tag].className)}>
+      <Text className={cn('text-[11px] font-medium', TAGS[tag].textClass)}>{TAGS[tag].text}</Text>
+    </View>
+  );
+}
+
+export function SpecialtyField({
+  value,
+  onChange,
+  planSpecialties,
+  disabled = false,
+  open: openProp,
+  onOpenChange,
+}: SpecialtyFieldProps) {
+  const [openState, setOpenState] = React.useState(false);
+  const open = openProp ?? openState;
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    onOpenChange?.(next);
+  };
   const { data, isPending, isError, refetch } = useSpecialties();
-  const options = specialistOptions(data);
+  const all = specialistOptions(data);
+  const tagged = planSpecialties?.length
+    ? [
+        ...planSpecialties.flatMap((slug) => {
+          const found = all.find((item) => item.slug === slug);
+          return found ? [{ ...found, tag: 'paid' as const }] : [];
+        }),
+        ...all
+          .filter((item) => !planSpecialties.includes(item.slug))
+          .map((item) => ({ ...item, tag: 'unpaid' as const })),
+      ]
+    : all.map((item) => ({ ...item, tag: undefined }));
+  const options = tagged;
   const label = value ? specialtyName(value, data) : null;
+  const selectedTag = options.find((item) => item.slug === value)?.tag;
 
   return (
     <View className="gap-1.5">
@@ -40,15 +88,23 @@ export function SpecialtyField({ value, onChange }: SpecialtyFieldProps) {
         scaleTo={0.99}
         role="button"
         accessibilityLabel={`Specialist: ${label ?? 'not chosen'}`}
+        accessibilityState={{ disabled }}
+        disabled={disabled}
         onPress={() => {
           setOpen(true);
           if (isError) refetch();
         }}
-        className="h-12 flex-row items-center justify-between rounded-2xl bg-muted px-4">
-        <Text className={cn('text-[15px]', label ? 'font-medium' : 'text-muted-foreground')}>
+        className={cn(
+          'min-h-12 flex-row items-center justify-between gap-2 rounded-2xl bg-muted px-4 py-2',
+          disabled && 'opacity-70'
+        )}>
+        <Text
+          numberOfLines={1}
+          className={cn('flex-1 text-[15px]', label ? 'font-medium' : 'text-muted-foreground')}>
           {label ?? (isPending ? 'Loading specialists…' : 'Choose a specialist')}
         </Text>
-        <Icon as={ChevronDown} className="size-4 text-muted-foreground" />
+        <OptionTag tag={selectedTag} />
+        {disabled ? null : <Icon as={ChevronDown} className="size-4 text-muted-foreground" />}
       </PressableScale>
       <Sheet open={open} onClose={() => setOpen(false)} title="Choose a specialist">
         {options.length === 0 ? (
@@ -72,16 +128,18 @@ export function SpecialtyField({ value, onChange }: SpecialtyFieldProps) {
                     setOpen(false);
                   }}
                   className={cn(
-                    'h-12 flex-row items-center justify-between border-border/70 px-4 active:opacity-70',
+                    'min-h-12 flex-row items-center justify-between gap-2 border-border/70 px-4 py-2 active:opacity-70',
                     index < options.length - 1 && 'border-b'
                   )}>
                   <Text
+                    numberOfLines={1}
                     className={cn(
-                      'text-[14px]',
+                      'flex-1 text-[14px]',
                       selected ? 'font-bold text-primary' : 'font-medium'
                     )}>
                     {option.name}
                   </Text>
+                  <OptionTag tag={option.tag} />
                   {selected ? <Icon as={Check} className="size-4 text-primary" /> : null}
                 </Pressable>
               );

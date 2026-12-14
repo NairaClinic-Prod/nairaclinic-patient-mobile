@@ -82,5 +82,12 @@ export async function payForBooking(consultationId: string, plan: PayPlan): Prom
   return { status: 'booked', consultationId };
 }
 
+// a Specialist plan's included consultations or home visits pay for this one
+export async function payWithPlan(consultationId: string): Promise<BookingResult> {
+  await bookingApi.payWithSubscription(consultationId);
+  refreshAfterBooking();
+  return { status: 'booked', consultationId };
+}
+
 export const bookDoctorVisit = (booking: DoctorBooking) => bookingApi.createConsultation(booking);
 export const sendSmartRequest = (booking: SmartBooking) => bookingApi.createSmartRequest(booking);

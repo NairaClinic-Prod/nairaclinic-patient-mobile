@@ -252,6 +252,8 @@ export type RawBooking = {
     releasedAt: string | null;
     url: string | null;
   }[];
+  history?: { at: string; title: string; detail: string }[];
+  calendarAdded?: boolean;
 };
 
 export type RawPlatformPackage = {
@@ -262,6 +264,8 @@ export type RawPlatformPackage = {
   tests: string[];
   priceKobo: number;
   homeVisit: boolean;
+  // how many approved laboratories do every test in it
+  labCount?: number;
 };
 
 export type RawPackageTest = {

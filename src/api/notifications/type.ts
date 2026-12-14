@@ -25,4 +25,5 @@ export type NotificationRow = {
   createdAt: string;
   isRead: boolean;
   path?: string;
+  data?: Record<string, unknown>;
 };

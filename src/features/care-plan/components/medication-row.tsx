@@ -1,12 +1,11 @@
 import { openMakeOrder } from '@/features/make-order/store';
-import { showOrder } from '@/features/orders/ui-store';
+import { showOrder, showRequest } from '@/features/orders/ui-store';
 import { openReminderEditor } from '@/features/reminders/pending';
 import { ActionButton } from '@/components/shared/action-button';
 import { Text } from '@/components/ui/text';
 import { router } from 'expo-router';
 import { BellPlus, BellRing, CreditCard, PackageCheck, ShoppingBag } from 'lucide-react-native';
 import * as React from 'react';
-import { Alert } from 'react-native';
 import { DEFAULT_MED_NOTE, OWNED_NOTE } from '../constants';
 import { orderKeyOf, useMedicineOrderState, type MedicineOrderState } from '../order-state';
 import { draftFromMedication, useMedicineReminderState } from '../reminder-state';
@@ -22,6 +21,7 @@ import {
   withinOrderWindow,
 } from '../utils';
 import { CareItemRow, type ItemTag } from './care-item-row';
+import { showWhyNotOrder } from './why-not-order-sheet';
 
 export type MedicationHandlers = {
   onOrder?: (meds: CareMedication[]) => void;
@@ -40,6 +40,16 @@ type MedicationRowProps = {
 export function viewOrderPayment(orderId: string) {
   router.navigate('/orders');
   setTimeout(() => showOrder(orderId), 350);
+}
+
+// opens the live request's offers, or the live order, on the Orders page
+export function viewLiveOrder(target: { requestId: string } | { orderId: string } | null) {
+  router.navigate('/orders');
+  if (!target) return;
+  setTimeout(
+    () => ('requestId' in target ? showRequest(target.requestId) : showOrder(target.orderId)),
+    350
+  );
 }
 
 export const remindAbout = (med: CareMedication, encounter: Encounter) =>
@@ -123,16 +133,14 @@ export function MedicationRow({
   const open = orders.isOpen(key);
   const delivered = orders.isDelivered(key);
   const blocked = !isOrderable(med) || !windowOpen;
-  const deactivatedReason = open
-    ? 'An order for this prescription is still open with a pharmacy.'
-    : delivered
-      ? 'This prescription was already collected, so it can’t be ordered again.'
-      : !windowOpen
-        ? ORDER_CLOSED_HINT
-        : ended
-          ? 'This course has ended.'
-          : "It was not added from a prescription, so it can't be ordered here.";
-  const deactivated = open || delivered || blocked;
+  const deactivatedReason = delivered
+    ? 'This prescription was already collected, so it can’t be ordered again.'
+    : !windowOpen
+      ? ORDER_CLOSED_HINT
+      : ended
+        ? 'This course has ended.'
+        : "It was not added from a prescription, so it can't be ordered here.";
+  const deactivated = delivered || blocked;
 
   let actions: React.ReactNode;
   if (med.state !== 'available') {
@@ -164,6 +172,12 @@ export function MedicationRow({
             icon={CreditCard}
             onPress={() => viewOrderPayment(pending)}
           />
+        ) : open ? (
+          <ActionButton
+            label="View order"
+            icon={ShoppingBag}
+            onPress={() => viewLiveOrder(orders.liveTarget(key))}
+          />
         ) : (
           // the button always shows; a deactivated one explains why when tapped
           <ActionButton
@@ -173,7 +187,7 @@ export function MedicationRow({
             className={deactivated ? 'opacity-45' : undefined}
             onPress={() => {
               if (deactivated) {
-                Alert.alert('Why can’t I order this?', deactivatedReason);
+                showWhyNotOrder(deactivatedReason, 'medicine');
                 return;
               }
               if (handlers?.onOrder) handlers.onOrder([med]);
