@@ -8,6 +8,7 @@ import { router } from 'expo-router';
 import { Stethoscope } from 'lucide-react-native';
 import { Alert, View } from 'react-native';
 import { turnOffAutoRenew, useDoctorPlans } from '../store';
+import { PlanInviteBanner } from './plan-invite-sheet';
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
@@ -23,18 +24,22 @@ export function DoctorPlansView() {
 
   if (!plans.length) {
     return (
-      <View className="rounded-2xl bg-card">
-        <EmptyState
-          icon={Stethoscope}
-          title="You don’t have any doctor plans."
-          text="Doctors who offer monthly plans show them on their booking page under “Subscription plans”."
-        />
+      <View className="gap-4">
+        <PlanInviteBanner flush />
+        <View className="rounded-2xl bg-card">
+          <EmptyState
+            icon={Stethoscope}
+            title="You don’t have any doctor plans."
+            text="Doctors who offer monthly plans show them on their booking page under “Subscription plans”."
+          />
+        </View>
       </View>
     );
   }
 
   return (
     <View className="gap-4">
+      <PlanInviteBanner flush />
       {plans.map((plan) => (
         <View key={plan.id} className="gap-4 rounded-2xl bg-card p-4">
           <View className="flex-row items-start justify-between gap-3">

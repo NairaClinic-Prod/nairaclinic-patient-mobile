@@ -14,6 +14,7 @@ import { QuickActions } from '../components/quick-actions';
 import { ReferralCard } from '../components/referral-card';
 import { useHome } from '../hooks/use-home';
 import { usePlanAllowance } from '@/api/membership';
+import { PlanInviteBanner } from '@/features/doctor-plans/components/plan-invite-sheet';
 
 type Usage = ReturnType<typeof usePlanAllowance>['usage'];
 
@@ -55,6 +56,7 @@ export function HomeScreen() {
         unreadCount={home.unreadCount}
         onBellPress={() => router.push('/notifications')}
       />
+      <PlanInviteBanner />
       {home.loading ? (
         <View className="items-center py-24">
           <ActivityIndicator />

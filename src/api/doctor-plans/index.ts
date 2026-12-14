@@ -10,6 +10,7 @@ export { toDoctorPlan } from './map';
 
 export const doctorPlanKeys = {
   all: ['doctor-plans'] as const,
+  invites: ['doctor-plans', 'invites'] as const,
   mine: (doctorUserId?: string) => ['doctor-plans', 'mine', doctorUserId ?? ''] as const,
 };
 
@@ -18,6 +19,14 @@ export const useMyDoctorSubscriptions = (doctorUserId?: string | null) =>
     queryKey: doctorPlanKeys.mine(doctorUserId ?? undefined),
     queryFn: async () => (await doctorPlansApi.mine(doctorUserId ?? undefined)).map(toDoctorPlan),
     staleTime: 60_000,
+  });
+
+export const usePlanInvites = () =>
+  useQuery({
+    queryKey: doctorPlanKeys.invites,
+    queryFn: doctorPlansApi.invites,
+    staleTime: 60_000,
+    refetchOnMount: 'always',
   });
 
 export async function cancelDoctorPlan(subscriptionId: string) {

@@ -32,3 +32,19 @@ export type RawDoctorSubscription = {
   nextChargeKobo: number | null;
   card: { brand: string | null; last4: string; expiry: string | null } | null;
 };
+
+// A plan a doctor added this patient to, waiting to be paid.
+export type PlanInvite = {
+  id: string;
+  createdAt: string;
+  doctor: { userId: string; name: string; slug: string | null };
+  plan: {
+    id: string;
+    name: string;
+    description: string;
+    priceKobo: number;
+    serviceFeeKobo: number;
+    included: { type: 'video' | 'in_person'; durationMins: number; count: number }[];
+    benefits: string[];
+  };
+};
