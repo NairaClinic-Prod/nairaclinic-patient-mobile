@@ -27,13 +27,18 @@ export function LabTestsView() {
   const packages = usePlatformPackages();
   const [chosenPackage, setChosenPackage] = React.useState<RawPlatformPackage | null>(null);
   const [tab, setTab] = React.useState<'booking' | 'packages'>('booking');
-  const hasPackages = packages.isPending || Boolean(packages.data?.length);
 
   const packagesList = packages.isPending ? (
     <ActivityIndicator />
+  ) : !packages.data?.length ? (
+    <View className="items-center rounded-2xl border border-dashed border-border p-6">
+      <Text className="text-center text-sm text-muted-foreground">
+        No lab packages yet. Check back soon, or order a test from the Lab booking tab.
+      </Text>
+    </View>
   ) : (
     <View className="gap-4">
-      {packages.data?.map((item) => (
+      {packages.data.map((item) => (
         <LabPackageCard key={item.id} item={item} onChoose={setChosenPackage} />
       ))}
     </View>
@@ -97,21 +102,17 @@ export function LabTestsView() {
         />
       </View>
 
-      {hasPackages ? (
-        <View className="gap-5">
-          <SegmentedControl
-            options={[
-              { value: 'booking', label: 'Lab booking' },
-              { value: 'packages', label: 'Packages', count: packages.data?.length },
-            ]}
-            value={tab}
-            onChange={setTab}
-          />
-          {tab === 'packages' ? packagesList : bookingContent}
-        </View>
-      ) : (
-        bookingContent
-      )}
+      <View className="gap-5">
+        <SegmentedControl
+          options={[
+            { value: 'booking', label: 'Lab booking' },
+            { value: 'packages', label: 'Packages', count: packages.data?.length || undefined },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+        {tab === 'packages' ? packagesList : bookingContent}
+      </View>
 
       <BookPackageSheet item={chosenPackage} onClose={() => setChosenPackage(null)} />
       <AskPriceSheet open={asking} onClose={() => setAsking(false)} />
