@@ -109,6 +109,8 @@ export type BookingRequest = {
   symptoms: string;
   photos: BookingPhoto[];
   identity: { name: string; age: string; sex: string };
+  // a doctor's referral this visit is for; the reason and specialist come from it
+  referralId?: string;
 };
 
 export type DoctorBooking = BookingRequest & {

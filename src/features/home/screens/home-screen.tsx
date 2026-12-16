@@ -13,6 +13,7 @@ import { HomeHeader } from '../components/home-header';
 import { QuickActions } from '../components/quick-actions';
 import { ReferralCard } from '../components/referral-card';
 import { useHome } from '../hooks/use-home';
+import { referralPath } from '../referral-path';
 import { usePlanAllowance } from '@/api/membership';
 import { PlanInviteBanner } from '@/features/doctor-plans/components/plan-invite-sheet';
 
@@ -99,6 +100,8 @@ export function HomeScreen() {
             <AppointmentsSection
               title="Upcoming"
               appointments={dashboard.upcoming}
+              referrals={dashboard.referrals ?? []}
+              onBookReferral={(referral) => router.push(referralPath(referral) as never)}
               badge={visitsLeftBadge(allowance.usage)}
             />
           </FadeIn>

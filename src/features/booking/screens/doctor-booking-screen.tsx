@@ -30,7 +30,8 @@ import { clock, daysFromSlots, longDay, naira } from '../utils';
 type Mode = 'visit' | 'plan';
 
 export function DoctorBookingScreen() {
-  const { slug } = useLocalSearchParams<{ slug: string }>();
+  const { slug, referral } = useLocalSearchParams<{ slug: string; referral?: string }>();
+  const referralId = typeof referral === 'string' && referral ? referral : null;
   const doctorQuery = useDoctor(slug);
   const doctor = doctorQuery.data;
   const slotsQuery = useOpenSlots(slug, Boolean(doctor?.acceptingBookings));
@@ -55,7 +56,7 @@ export function DoctorBookingScreen() {
   const [editRate, setEditRate] = React.useState(false);
   const [dayKey, setDayKey] = React.useState<string | null>(null);
   const [slotId, setSlotId] = React.useState<string | null>(null);
-  const [reason, setReason] = React.useState('');
+  const [reason, setReason] = React.useState(referralId ? 'referral' : '');
   const [symptoms, setSymptoms] = React.useState('');
   const [photos, setPhotos] = React.useState<string[]>([]);
   const [promo, setPromo] = React.useState('');
@@ -124,6 +125,7 @@ export function DoctorBookingScreen() {
           type: activeKind === 'in_person' ? 'audio' : 'video',
           durationMins: rate.durationMins,
           reason,
+          ...(referralId ? { referralId } : {}),
           symptoms,
           photos: toPhotos(photos),
           identity: { name: identity.name, age: identity.age, sex: identity.sex },
@@ -383,6 +385,7 @@ export function DoctorBookingScreen() {
                   <DetailsCard
                     identity={identity}
                     reason={reason}
+                    reasonLocked={Boolean(referralId)}
                     onReason={setReason}
                     symptoms={symptoms}
                     onSymptoms={setSymptoms}

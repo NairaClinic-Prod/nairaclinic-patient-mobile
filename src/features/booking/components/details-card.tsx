@@ -16,15 +16,27 @@ type DetailsCardProps = {
   identity: BookingIdentity;
   reason: string;
   onReason: (value: string) => void;
+  // a referral visit has its reason fixed
+  reasonLocked?: boolean;
   symptoms: string;
   onSymptoms: (value: string) => void;
   photos: string[];
   onPhotos: (value: string[]) => void;
 };
 
-function ReasonField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+function ReasonField({
+  value,
+  onChange,
+  locked = false,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  locked?: boolean;
+}) {
   const [open, setOpen] = React.useState(false);
-  const current = REASON_OPTIONS.find((option) => option.value === value);
+  const current = locked
+    ? { value: 'referral', label: 'Referral' }
+    : REASON_OPTIONS.find((option) => option.value === value);
 
   return (
     <View className="gap-1.5">
@@ -36,8 +48,12 @@ function ReasonField({ value, onChange }: { value: string; onChange: (value: str
         scaleTo={0.99}
         role="button"
         accessibilityLabel={`Reason for visit: ${current?.label ?? 'not chosen'}`}
+        disabled={locked}
         onPress={() => setOpen(true)}
-        className="h-12 flex-row items-center justify-between rounded-2xl bg-muted px-4">
+        className={cn(
+          'h-12 flex-row items-center justify-between rounded-2xl bg-muted px-4',
+          locked && 'opacity-60'
+        )}>
         <Text className={cn('text-[15px]', current ? 'font-medium' : 'text-muted-foreground')}>
           {current?.label ?? 'Choose a reason'}
         </Text>
@@ -140,6 +156,7 @@ export function DetailsCard({
   identity,
   reason,
   onReason,
+  reasonLocked = false,
   symptoms,
   onSymptoms,
   photos,
@@ -153,7 +170,7 @@ export function DetailsCard({
           {identity.name ? `Booking for ${identity.name}` : 'Tell us about this visit.'}
         </Text>
       </View>
-      <ReasonField value={reason} onChange={onReason} />
+      <ReasonField value={reason} onChange={onReason} locked={reasonLocked} />
       <TextField
         label="Symptoms (optional)"
         multiline

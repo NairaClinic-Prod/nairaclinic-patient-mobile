@@ -27,6 +27,18 @@ export type CareTeamMember = {
   specialtySlug?: string | null;
 };
 
+// a doctor's referral the patient has not booked yet
+export type DashboardReferral = {
+  id: string;
+  specialty: string;
+  specialtyLabel: string;
+  reason: string;
+  referredBy: string;
+  doctorUserId: string | null;
+  doctorName: string | null;
+  doctorSlug: string | null;
+};
+
 export type DashboardResponse = {
   nowUtc: string;
   nextAppointment: DashboardAppointment | null;
@@ -34,6 +46,7 @@ export type DashboardResponse = {
   upcoming: DashboardAppointment[];
   healthTips: string[];
   careTeam: CareTeamMember[];
+  referrals?: DashboardReferral[];
   metrics?: { walletBalanceTokens?: number; walletBalanceNgn?: number };
 };
 

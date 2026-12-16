@@ -58,6 +58,7 @@ function bookingForm(booking: BookingRequest, fields: Record<string, string>) {
   form.append('type', booking.type);
   form.append('durationMins', String(booking.durationMins));
   form.append('reason', booking.reason);
+  if (booking.referralId) form.append('referralId', booking.referralId);
   form.append(
     'scheduledTimezone',
     (() => {

@@ -43,14 +43,16 @@ const CATEGORY_OPTIONS: KindOption<SmartCategory>[] = [
 ];
 
 export function SmartRequestScreen() {
-  const params = useLocalSearchParams<{ visit?: string; specialty?: string }>();
+  const params = useLocalSearchParams<{ visit?: string; specialty?: string; referral?: string }>();
+  // a doctor's referral fixes the specialist and the reason
+  const referralId = typeof params.referral === 'string' && params.referral ? params.referral : null;
   // a home visit is sent to NairaClinic, who finds the doctor; the patient only picks the time and address
   const inPerson = params.visit === 'in_person';
   const initialSpecialty = typeof params.specialty === 'string' ? params.specialty : null;
   const identity = useBookingIdentity();
   const earliest = useEarliestBooking();
   const [category, setCategory] = React.useState<SmartCategory>(
-    initialSpecialty || inPerson ? 'specialist' : 'general'
+    initialSpecialty || inPerson || referralId ? 'specialist' : 'general'
   );
   const [specialty, setSpecialty] = React.useState<string | null>(initialSpecialty);
   const [visitLocation, setVisitLocation] = React.useState<LocationDraft>(EMPTY_LOCATION);
@@ -68,11 +70,11 @@ export function SmartRequestScreen() {
   }, [isSpecialistSubscriber, startedOnPlan, inPerson, initialSpecialty, planSpecialties]);
   // Specialist plan subscribers always book a specialist, so the choice is not shown; it also stays
   // hidden while the plan is still loading so it does not flash
-  const hideKinds = inPerson || isSpecialistSubscriber || allowance.loading;
+  const hideKinds = inPerson || Boolean(referralId) || isSpecialistSubscriber || allowance.loading;
   const specialties = useSpecialties();
   const [dayKey, setDayKey] = React.useState<string | null>(null);
   const [slotId, setSlotId] = React.useState<string | null>(null);
-  const [reason, setReason] = React.useState('');
+  const [reason, setReason] = React.useState(referralId ? 'referral' : '');
   const [symptoms, setSymptoms] = React.useState('');
   const [photos, setPhotos] = React.useState<string[]>([]);
   const [picked, setPicked] = React.useState<PayChoice | null>(null);
@@ -152,6 +154,7 @@ export function SmartRequestScreen() {
           durationMins: SMART_DURATION_MINS,
           scheduledAtUtc: slot.startsAt,
           reason,
+          ...(referralId ? { referralId } : {}),
           symptoms,
           photos: toPhotos(photos),
           identity: { name: identity.name, age: identity.age, sex: identity.sex },
@@ -285,7 +288,7 @@ export function SmartRequestScreen() {
                 value={specialty}
                 onChange={setSpecialty}
                 planSpecialties={isSpecialistSubscriber ? planSpecialties : null}
-                disabled={isSpecialistSubscriber && !changingSpecialist}
+                disabled={Boolean(referralId) || (isSpecialistSubscriber && !changingSpecialist)}
                 open={pickerOpen}
                 onOpenChange={setPickerOpen}
               />
@@ -301,7 +304,7 @@ export function SmartRequestScreen() {
                         : 'You have used your included consultations with this specialist this month. This visit is paid.'
                       : 'Choose the specialist you need.'}
                 </Text>
-                {changingSpecialist ? null : (
+                {changingSpecialist || referralId ? null : (
                   <Pressable
                     hitSlop={8}
                     accessibilityRole="button"
@@ -340,6 +343,7 @@ export function SmartRequestScreen() {
                 identity={identity}
                 reason={reason}
                 onReason={setReason}
+                reasonLocked={Boolean(referralId)}
                 symptoms={symptoms}
                 onSymptoms={setSymptoms}
                 photos={photos}

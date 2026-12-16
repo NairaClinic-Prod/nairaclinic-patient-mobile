@@ -59,6 +59,7 @@ export function useHome(): HomeState {
             upcoming: dashboard.data.upcoming,
             readyNow: dashboard.data.readyNow,
             healthTips: dashboard.data.healthTips,
+            referrals: dashboard.data.referrals ?? [],
             careTeam: dashboard.data.careTeam.map((member) => ({
               ...member,
               hasOpenSlots: member.bookingSlug ? open.has(member.bookingSlug) : false,

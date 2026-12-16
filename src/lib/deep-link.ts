@@ -5,6 +5,7 @@ import {
   showOrder,
   showRequest,
 } from '@/features/orders/ui-store';
+import { referralPath } from '@/features/home/referral-path';
 import { goToMain, openPath } from '@/lib/navigation';
 
 // What a notification carries: its dataJson, with every value a string when it came by push.
@@ -67,6 +68,16 @@ export function resolveNotification(data: NotificationData): Target {
   if (kind === 'pharmacy_request' && requestId) return onOrders(() => showOrder(requestId));
   const shoppingRequestId = text(data, 'shoppingRequestId');
   if (shoppingRequestId) return onOrders(() => showRequest(shoppingRequestId));
+  const referralId = text(data, 'referralId');
+  const referralSpecialty = text(data, 'specialty');
+  if (kind === 'referral' && referralId && referralSpecialty)
+    return {
+      path: referralPath({
+        id: referralId,
+        specialty: referralSpecialty,
+        doctorSlug: text(data, 'doctorSlug'),
+      }),
+    };
   const bookingId = text(data, 'bookingId');
   if (kind === 'lab_booking' && bookingId)
     return { path: '/lab', then: () => showLabBooking(bookingId) };

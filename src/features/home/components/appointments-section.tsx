@@ -5,9 +5,10 @@ import { Text } from '@/components/ui/text';
 import { SCREEN_PADDING_X } from '@/constants/ui';
 import { CalendarDays } from 'lucide-react-native';
 import { View } from 'react-native';
-import type { DashboardAppointment } from '../types';
+import type { DashboardAppointment, DashboardReferral } from '../types';
 import { openConsultation } from '@/features/consultations/ui-store';
 import { AppointmentRow } from './appointment-row';
+import { ReferralRow } from './referral-row';
 
 type AppointmentsSectionProps = {
   title: string;
@@ -18,6 +19,9 @@ type AppointmentsSectionProps = {
   onBook?: () => void;
   // e.g. "3 visits left" from the patient's plan
   badge?: string | null;
+  // referrals from a doctor that are not booked yet
+  referrals?: DashboardReferral[];
+  onBookReferral?: (referral: DashboardReferral) => void;
 };
 
 export function AppointmentsSection({
@@ -28,11 +32,17 @@ export function AppointmentsSection({
   onOpen = (appointment) => openConsultation(appointment.id),
   onBook,
   badge,
+  referrals = [],
+  onBookReferral,
 }: AppointmentsSectionProps) {
   return (
     <View className="gap-3">
       <SectionHeader
-        title={appointments.length ? `${title} · ${appointments.length}` : title}
+        title={
+          appointments.length + referrals.length
+            ? `${title} · ${appointments.length + referrals.length}`
+            : title
+        }
         action="See all"
         onActionPress={onSeeAll}
       />
@@ -46,8 +56,17 @@ export function AppointmentsSection({
       <View
         className="overflow-hidden rounded-2xl bg-card"
         style={{ marginHorizontal: SCREEN_PADDING_X }}>
-        {appointments.length ? (
-          appointments.map((appointment, index) => (
+        {appointments.length || referrals.length ? (
+          <>
+            {referrals.map((referral, index) => (
+              <ReferralRow
+                key={referral.id}
+                referral={referral}
+                last={!appointments.length && index === referrals.length - 1}
+                onBook={() => onBookReferral?.(referral)}
+              />
+            ))}
+            {appointments.map((appointment, index) => (
             <AppointmentRow
               key={appointment.id}
               appointment={appointment}
@@ -55,7 +74,8 @@ export function AppointmentsSection({
               last={index === appointments.length - 1}
               onPress={() => onOpen?.(appointment)}
             />
-          ))
+            ))}
+          </>
         ) : (
           <View className="items-center gap-2.5 p-5">
             <View className="size-10 items-center justify-center rounded-full bg-secondary">
