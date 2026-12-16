@@ -23,6 +23,7 @@ import { RefreshContext } from './refresh-context';
 import { ScrollContext } from './scroll-context';
 
 const PULL_DISTANCE = 70;
+const NEAR_END = 800;
 const MIN_SPIN_MS = 600;
 
 type BodyLayoutProps = {
@@ -69,10 +70,30 @@ export function BodyLayout({
     []
   );
   const headerBar = React.useMemo(() => ({ register, fixed }), [register, fixed]);
+  const nearEndListeners = React.useRef(new Set<() => void>());
+  const nearEnd = useSharedValue(false);
+  const viewportHeight = useSharedValue(0);
+  const notifyNearEnd = React.useCallback(() => {
+    for (const listener of nearEndListeners.current) listener();
+  }, []);
+  // a list that grew but is still short of the threshold asks for more without waiting for a scroll
+  const onContentSizeChange = React.useCallback(
+    (_width: number, height: number) => {
+      if (nearEnd.get() && scrollY.get() + viewportHeight.get() >= height - NEAR_END)
+        notifyNearEnd();
+    },
+    [nearEnd, scrollY, viewportHeight, notifyNearEnd]
+  );
   const scrollApi = React.useMemo(
     () => ({
       scrollY,
       scrollTo: (y: number) => scrollRef.current?.scrollTo({ y, animated: true }),
+      onNearEnd: (listener: () => void) => {
+        nearEndListeners.current.add(listener);
+        return () => {
+          nearEndListeners.current.delete(listener);
+        };
+      },
     }),
     [scrollY, scrollRef]
   );
@@ -101,6 +122,12 @@ export function BodyLayout({
   const onScroll = useAnimatedScrollHandler({
     onScroll: (event) => {
       scrollY.set(event.contentOffset.y);
+      viewportHeight.set(event.layoutMeasurement.height);
+      const close =
+        event.contentOffset.y + event.layoutMeasurement.height >=
+        event.contentSize.height - NEAR_END;
+      if (close && !nearEnd.get()) scheduleOnRN(notifyNearEnd);
+      nearEnd.set(close);
     },
     onEndDrag: (event) => {
       if (customPull && event.contentOffset.y < -PULL_DISTANCE) scheduleOnRN(refresh);
@@ -120,6 +147,7 @@ export function BodyLayout({
           ref={scrollRef}
           className="flex-1"
           onScroll={onScroll}
+          onContentSizeChange={onContentSizeChange}
           scrollEventThrottle={16}
           contentContainerClassName={className}
           contentContainerStyle={[{ flexGrow: 1 }, spacing]}

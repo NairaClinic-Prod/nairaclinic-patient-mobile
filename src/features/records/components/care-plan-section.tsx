@@ -19,6 +19,7 @@ import { ChevronsDownUp, Download, Layers } from 'lucide-react-native';
 import * as React from 'react';
 import { View } from 'react-native';
 import { ActionButton } from '@/components/shared/action-button';
+import { useRenderLimit } from '@/hooks/use-render-limit';
 
 const EMPTY: Record<Exclude<CarePlanTab, 'all'>, string> = {
   test: 'No lab orders on record.',
@@ -50,7 +51,9 @@ export function CarePlanSection({ handlers = carePlanHandlers }: CarePlanSection
           ? []
           : encounters;
   const openId = open === undefined ? defaultOpenEncounter(visible) : open;
-  const showReferrals = (tab === 'all' || tab === 'referral') && referrals.length > 0;
+  const limit = useRenderLimit(visible.length);
+  const showReferrals =
+    (tab === 'all' || tab === 'referral') && referrals.length > 0 && limit >= visible.length;
 
   return (
     <View className="gap-3">
@@ -70,8 +73,8 @@ export function CarePlanSection({ handlers = carePlanHandlers }: CarePlanSection
       />
 
       {visible.length ? (
-        <View className="flex-row items-center justify-between w-full">
-          <View className="flex-row w-full items-center justify-between">
+        <View className="w-full flex-row items-center justify-between">
+          <View className="w-full flex-row items-center justify-between">
             <PdfButton
               pdfKey={pdfKeys.summary}
               label="Summary"
@@ -92,7 +95,7 @@ export function CarePlanSection({ handlers = carePlanHandlers }: CarePlanSection
 
       {visible.length ? (
         <EncounterAccordion
-          encounters={visible}
+          encounters={visible.slice(0, limit)}
           tab={tab}
           open={openId}
           onToggle={(id) => setOpen(openId === id ? null : id)}
