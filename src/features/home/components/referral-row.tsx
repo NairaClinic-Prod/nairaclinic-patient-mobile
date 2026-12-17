@@ -26,8 +26,8 @@ export function ReferralRow({ referral, last, onBook }: ReferralRowProps) {
           {referral.doctorName ? drName(referral.doctorName) : 'NairaClinic doctor'}
         </Text>
         <View className="flex-row flex-wrap items-center gap-1.5">
-          <View className="rounded-full bg-primary/10 px-2 py-0.5">
-            <Text className="text-[10px] font-bold text-primary">In-app referral</Text>
+          <View className="rounded-full bg-warning-soft px-2 py-0.5">
+            <Text className="text-[10px] font-bold text-warning">In-app referral</Text>
           </View>
           <Text className="text-[11px] text-muted-foreground" numberOfLines={1}>
             {`${referral.specialtyLabel} · by ${drName(referral.referredBy)}`}
