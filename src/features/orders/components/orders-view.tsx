@@ -5,7 +5,8 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { InlineSelect } from '@/components/shared/inline-select';
 import { Sheet } from '@/components/shared/sheet';
 import { closeRequest, type PriceReply, type PriceRequest } from '@/api/labs';
-import { PriceRequestCard } from '@/features/lab-tests/components/price-request-card';
+import { LabOffers } from '@/features/lab-tests/components/lab-offers';
+import { LabRequestCard, isLiveLabRequest } from '@/features/lab-tests/components/lab-request-card';
 import { BookReplySheet } from '@/features/lab-tests/components/book-reply-sheet';
 import { Text } from '@/components/ui/text';
 import {
@@ -99,7 +100,8 @@ export function OrdersView({ onAddExternal = openExternalRecord, onBookLab }: Or
     setLabRequestId(labOpener.labRequestId);
   }, [labOpener.nonce, labOpener.labRequestId]);
 
-  const openLabRequests = data.labRequests.filter((item) => item.status !== 'closed');
+  // lab price requests sit with the medicine requests, newest first
+  const openLabRequests = data.labRequests.filter(isLiveLabRequest);
   const labRequest = labRequestId
     ? (data.labRequests.find((item) => item.id === labRequestId) ?? null)
     : null;
@@ -109,18 +111,10 @@ export function OrdersView({ onAddExternal = openExternalRecord, onBookLab }: Or
     setLabBooking({ reply, request });
   };
 
-  const closeLabRequest = (request: PriceRequest) => () =>
-    Alert.alert('Close this request?', 'Laboratories will stop replying to it.', [
-      { text: 'Keep it', style: 'cancel' },
-      {
-        text: 'Close request',
-        style: 'destructive',
-        onPress: () => {
-          setLabRequestId(null);
-          work("Couldn't close the request", () => closeRequest(request.id));
-        },
-      },
-    ]);
+  const closeLabRequest = (request: PriceRequest) => () => {
+    setLabRequestId(null);
+    work("Couldn't cancel the request", () => closeRequest(request.id));
+  };
 
   const ordersIn = (value: OrderView) =>
     data.orders.filter((order) => VIEW_STATUSES[value].includes(order.status));
@@ -138,7 +132,11 @@ export function OrdersView({ onAddExternal = openExternalRecord, onBookLab }: Or
   );
 
   const extra = (value: OrderView) =>
-    value === 'requests' ? openOnly.length : value === 'closed' ? closedOnly.length : 0;
+    value === 'requests'
+      ? openOnly.length + openLabRequests.length
+      : value === 'closed'
+        ? closedOnly.length
+        : 0;
   const orders = ordersIn(view);
   const total = (value: OrderView) => ordersIn(value).length + extra(value);
   const activeTotal = total('requests') + total('active');
@@ -172,6 +170,12 @@ export function OrdersView({ onAddExternal = openExternalRecord, onBookLab }: Or
       at: new Date(order.createdAt).getTime() || 0,
       order,
     })),
+    ...(view === 'requests' ? openLabRequests : []).map((labRequest) => ({
+      kind: 'lab' as const,
+      key: `lab:${labRequest.id}`,
+      at: new Date(labRequest.createdAt).getTime() || 0,
+      labRequest,
+    })),
   ].sort((a, b) => b.at - a.at);
   const showEmpty = feed.length === 0;
 
@@ -204,7 +208,14 @@ export function OrdersView({ onAddExternal = openExternalRecord, onBookLab }: Or
 
       <Animated.View key={view} entering={ITEM_ENTER} className="gap-3">
         {feed.map((row) =>
-          row.kind === 'order' ? (
+          row.kind === 'lab' ? (
+            <LabRequestCard
+              key={row.key}
+              request={row.labRequest}
+              onOpen={() => setLabRequestId(row.labRequest.id)}
+              onCancel={closeLabRequest(row.labRequest)}
+            />
+          ) : row.kind === 'order' ? (
             <OrderCard
               key={row.key}
               order={row.order}
@@ -254,20 +265,6 @@ export function OrdersView({ onAddExternal = openExternalRecord, onBookLab }: Or
 
       <Text className="text-xs leading-4.5 text-muted-foreground">{ORDERS_FOOTNOTE}</Text>
 
-      {openLabRequests.length ? (
-        <View className="gap-3">
-          <Text className="text-lg font-extrabold">Lab price requests</Text>
-          {openLabRequests.map((item) => (
-            <PriceRequestCard
-              key={item.id}
-              request={item}
-              onBook={bookLabReply(item)}
-              onClose={closeLabRequest(item)}
-            />
-          ))}
-        </View>
-      ) : null}
-
       <LabBookingsSection bookings={data.labBookings} onViewAll={onBookLab} />
 
       <ChoiceSheet<'medication' | 'lab' | 'clinic'>
@@ -309,16 +306,14 @@ export function OrdersView({ onAddExternal = openExternalRecord, onBookLab }: Or
         open={Boolean(labRequest)}
         onClose={() => setLabRequestId(null)}
         snapPoints={['85%']}
-        eyebrow="Lab tests"
-        title="Price request"
-        subtitle="Laboratories in your area reply with what they would charge.">
-        {labRequest ? (
-          <PriceRequestCard
-            request={labRequest}
-            onBook={bookLabReply(labRequest)}
-            onClose={closeLabRequest(labRequest)}
-          />
-        ) : null}
+        eyebrow="No payment until you choose"
+        title={labRequest?.replies.length ? 'Compare laboratory offers' : 'Waiting for laboratories'}
+        subtitle={
+          labRequest?.replies.length
+            ? 'Pick a laboratory to choose a time and pay.'
+            : "Laboratories near you reply with their price. You'll get them here and on WhatsApp."
+        }>
+        {labRequest ? <LabOffers request={labRequest} onBook={bookLabReply(labRequest)} /> : null}
       </Sheet>
       <BookReplySheet
         reply={labBooking?.reply ?? null}

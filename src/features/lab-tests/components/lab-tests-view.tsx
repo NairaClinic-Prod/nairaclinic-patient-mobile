@@ -14,7 +14,9 @@ import * as React from 'react';
 import { ActivityIndicator, Alert, View } from 'react-native';
 import { AskPriceSheet } from './ask-price-sheet';
 import { BookReplySheet } from './book-reply-sheet';
-import { PriceRequestCard } from './price-request-card';
+import { Sheet } from '@/components/shared/sheet';
+import { LabOffers } from './lab-offers';
+import { LabRequestCard, isLiveLabRequest } from './lab-request-card';
 
 export function LabTestsView() {
   const { labBookings } = useOrdersData();
@@ -23,7 +25,9 @@ export function LabTestsView() {
   const [booking, setBooking] = React.useState<{ reply: PriceReply; request: PriceRequest } | null>(
     null
   );
-  const list = requests.data ?? [];
+  const list = (requests.data ?? []).filter(isLiveLabRequest);
+  const [openId, setOpenId] = React.useState<string | null>(null);
+  const opened = list.find((request) => request.id === openId) ?? null;
   const packages = usePlatformPackages();
   const [chosenPackage, setChosenPackage] = React.useState<RawPlatformPackage | null>(null);
   const [tab, setTab] = React.useState<'booking' | 'packages'>('packages');
@@ -55,21 +59,11 @@ export function LabTestsView() {
         ) : list.length ? (
           <View className="gap-3">
             {list.map((request) => (
-              <PriceRequestCard
+              <LabRequestCard
                 key={request.id}
                 request={request}
-                onBook={(reply) => setBooking({ reply, request })}
-                onClose={() =>
-                  Alert.alert('Close this request?', 'Laboratories will stop replying to it.', [
-                    { text: 'Keep it', style: 'cancel' },
-                    {
-                      text: 'Close request',
-                      style: 'destructive',
-                      onPress: () =>
-                        attempt("Couldn't close the request", () => closeRequest(request.id)),
-                    },
-                  ])
-                }
+                onOpen={() => setOpenId(request.id)}
+                onCancel={() => attempt("Couldn't cancel the request", () => closeRequest(request.id))}
               />
             ))}
           </View>
@@ -116,6 +110,27 @@ export function LabTestsView() {
 
       <BookPackageSheet item={chosenPackage} onClose={() => setChosenPackage(null)} />
       <AskPriceSheet open={asking} onClose={() => setAsking(false)} />
+      <Sheet
+        open={Boolean(opened)}
+        onClose={() => setOpenId(null)}
+        snapPoints={['85%']}
+        eyebrow="No payment until you choose"
+        title={opened?.replies.length ? 'Compare laboratory offers' : 'Waiting for laboratories'}
+        subtitle={
+          opened?.replies.length
+            ? 'Pick a laboratory to choose a time and pay.'
+            : "Laboratories near you reply with their price. You'll get them here and on WhatsApp."
+        }>
+        {opened ? (
+          <LabOffers
+            request={opened}
+            onBook={(reply) => {
+              setOpenId(null);
+              setBooking({ reply, request: opened });
+            }}
+          />
+        ) : null}
+      </Sheet>
       <BookReplySheet
         reply={booking?.reply ?? null}
         tests={booking?.request.tests ?? []}

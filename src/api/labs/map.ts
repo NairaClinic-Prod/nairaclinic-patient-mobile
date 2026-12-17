@@ -192,10 +192,18 @@ export function toPriceRequest(raw: RawRequest): PriceRequest {
     collection: raw.collection,
     status: raw.status,
     expiresAt: raw.expiresAt,
+    createdAt: raw.createdAt,
     replies: raw.responses.map((reply) => ({
       id: reply.id,
       branchId: reply.branchId,
       lab: `${reply.labName} · ${reply.branchName}`,
+      labName: reply.labName,
+      branchName: reply.branchName,
+      address: reply.address ?? '',
+      lines: reply.lines ?? [],
+      homeFeeKobo: reply.homeFeeKobo ?? 0,
+      turnaroundHours: reply.turnaroundHours,
+      message: reply.message,
       note: [
         reply.turnaroundHours ? `Results in about ${reply.turnaroundHours} hours` : null,
         reply.message,

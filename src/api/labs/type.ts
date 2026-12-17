@@ -25,9 +25,16 @@ export type PriceReply = {
   id: string;
   branchId: string;
   lab: string;
+  labName: string;
+  branchName: string;
+  address: string;
   note: string;
+  lines: { name: string; testName?: string; priceKobo: number }[];
   totalKobo: number;
   homeCollection: boolean;
+  homeFeeKobo: number;
+  turnaroundHours: number | null;
+  message: string | null;
 };
 
 export type PriceRequest = {
@@ -38,6 +45,7 @@ export type PriceRequest = {
   collection: LabCollection;
   status: string;
   expiresAt: string;
+  createdAt: string;
   replies: PriceReply[];
 };
 
@@ -357,12 +365,16 @@ export type RawRequest = {
   tests: string[];
   status: string;
   expiresAt: string;
+  createdAt: string;
   responses: {
     id: string;
     branchId: string;
     labName: string;
     branchName: string;
+    address: string;
     homeCollection: boolean;
+    homeFeeKobo: number;
+    lines: { name: string; testName?: string; priceKobo: number }[];
     totalKobo: number;
     turnaroundHours: number | null;
     message: string | null;
