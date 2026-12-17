@@ -26,7 +26,7 @@ export function LabTestsView() {
   const list = requests.data ?? [];
   const packages = usePlatformPackages();
   const [chosenPackage, setChosenPackage] = React.useState<RawPlatformPackage | null>(null);
-  const [tab, setTab] = React.useState<'booking' | 'packages'>('booking');
+  const [tab, setTab] = React.useState<'booking' | 'packages'>('packages');
 
   const packagesList = packages.isPending ? (
     <ActivityIndicator />
@@ -105,8 +105,8 @@ export function LabTestsView() {
       <View className="gap-5">
         <SegmentedControl
           options={[
-            { value: 'booking', label: 'Lab booking' },
             { value: 'packages', label: 'Packages', count: packages.data?.length || undefined },
+            { value: 'booking', label: 'Lab booking' },
           ]}
           value={tab}
           onChange={setTab}
