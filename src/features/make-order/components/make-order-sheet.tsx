@@ -41,7 +41,7 @@ import {
 import { StepTabs } from './step-tabs';
 
 type Stage = 'type' | 'pick' | 'items' | 'where' | 'results' | 'checkout' | 'sent';
-type SentMode = 'all' | 'ask' | 'order' | 'booked' | 'confirming';
+type SentMode = 'all' | 'ask' | 'order' | 'booked' | 'confirming' | 'none';
 
 const STEP_LABELS: Record<OrderKind, string[]> = {
   medication: ['Choose medicines', 'Delivery', 'Compare'],
@@ -254,6 +254,12 @@ export function MakeOrderSheet() {
           collection: collection === 'home' ? 'home' : 'lab_visit',
           point: location.point,
         });
+        // like a pharmacy request nobody stocks: no lab lists the tests, so the request goes to the labs around
+        if (!found.length) {
+          await askNearbyLabs();
+          finish('none', wanted.map((item) => item.name).join(', '), '');
+          return;
+        }
         setLabs(found.map(toLabOption));
       } else {
         if (!source) throw new Error('Choose a prescription first.');
@@ -352,6 +358,21 @@ export function MakeOrderSheet() {
     });
   }
 
+  // a price request for the wanted tests, to the laboratories around the patient
+  function askNearbyLabs() {
+    const row = profile.data;
+    return askLabs({
+      area: areaOf(location),
+      collection: collection === 'home' ? 'home' : 'lab_visit',
+      tests: wanted.map((item) => item.name),
+      ...(location.point ? { point: location.point } : {}),
+      contactName:
+        [row?.patientProfile?.firstName, row?.patientProfile?.lastName].filter(Boolean).join(' ') ||
+        'Patient',
+      contactPhone: row?.user.phone ?? '',
+    });
+  }
+
   async function askEveryone() {
     if (lab) {
       const before = new Set(
@@ -359,18 +380,7 @@ export function MakeOrderSheet() {
       );
       let created: string | null = null;
       await act("Couldn't send your request", async () => {
-        const row = profile.data;
-        const rows = await askLabs({
-          area: areaOf(location),
-          collection: collection === 'home' ? 'home' : 'lab_visit',
-          tests: wanted.map((item) => item.name),
-          ...(location.point ? { point: location.point } : {}),
-          contactName:
-            [row?.patientProfile?.firstName, row?.patientProfile?.lastName]
-              .filter(Boolean)
-              .join(' ') || 'Patient',
-          contactPhone: row?.user.phone ?? '',
-        });
+        const rows = await askNearbyLabs();
         created = rows.find((entry) => !before.has(entry.id))?.id ?? null;
       });
       if (!created) return;

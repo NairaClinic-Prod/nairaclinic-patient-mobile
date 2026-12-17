@@ -94,6 +94,9 @@ export const labsApi = {
       (reply) => reply.booking
     ),
 
+  // A short-lived link to the signed receipt of a paid booking.
+  receipt: (id: string) => request<{ url: string; name: string }>(LAB_ENDPOINTS.receipt(id)),
+
   cancelBooking: (id: string, reason?: string) =>
     request<{ booking: RawBooking }>(LAB_ENDPOINTS.cancelBooking(id), {
       body: reason ? { reason } : {},

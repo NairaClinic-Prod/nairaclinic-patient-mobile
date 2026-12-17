@@ -121,35 +121,7 @@ export function PaySheet({
         <PaymentOptions payment={payment} onChoice={setPicked} />
 
         <View className="gap-2">
-          <Text className="text-[15px] font-bold">Breakdown</Text>
-          <View className="border-border gap-2.5 rounded-2xl border p-4">
-            {lines.map((line, index) => (
-              <View key={`${line.label}:${index}`} className="flex-row items-baseline justify-between gap-3">
-                <Text
-                  className={cn(
-                    'flex-1 text-[13px]',
-                    line.tone === 'discount'
-                      ? 'text-success'
-                      : line.tone === 'muted'
-                        ? 'text-muted-foreground text-xs'
-                        : 'text-muted-foreground'
-                  )}>
-                  {line.label}
-                </Text>
-                <Text
-                  className={cn(
-                    'text-[13px] font-semibold',
-                    line.tone === 'discount' && 'text-success',
-                    line.tone === 'muted' && 'text-muted-foreground text-xs'
-                  )}>
-                  {`${line.tone === 'discount' ? '−' : ''}${formatNaira(Math.abs(line.kobo))}`}
-                </Text>
-              </View>
-            ))}
-            <View className="border-border flex-row items-baseline justify-between gap-3 border-t pt-3">
-              <Text className="text-base font-bold">Total</Text>
-              <Text className="text-base font-bold">{ready ? formatNaira(totalKobo) : '—'}</Text>
-            </View>
+          <PayBreakdown lines={lines} totalKobo={ready ? totalKobo : null}>
             {ready && fromWalletKobo > 0 ? (
               <>
                 <View className="flex-row items-baseline justify-between gap-3">
@@ -168,10 +140,57 @@ export function PaySheet({
                 ) : null}
               </>
             ) : null}
-          </View>
+          </PayBreakdown>
           {notice}
         </View>
       </View>
     </Sheet>
+  );
+}
+
+// the breakdown every order shows, the pharmacy and the lab alike: each line, then the total; extra rows go after the total
+export function PayBreakdown({
+  lines,
+  totalKobo,
+  children,
+}: {
+  lines: PayLine[];
+  totalKobo: number | null;
+  children?: React.ReactNode;
+}) {
+  return (
+    <>
+      <Text className="text-[15px] font-bold">Breakdown</Text>
+      <View className="border-border gap-2.5 rounded-2xl border p-4">
+        {lines.map((line, index) => (
+          <View key={`${line.label}:${index}`} className="flex-row items-baseline justify-between gap-3">
+            <Text
+              className={cn(
+                'flex-1 text-[13px]',
+                line.tone === 'discount'
+                  ? 'text-success'
+                  : line.tone === 'muted'
+                    ? 'text-muted-foreground text-xs'
+                    : 'text-muted-foreground'
+              )}>
+              {line.label}
+            </Text>
+            <Text
+              className={cn(
+                'text-[13px] font-semibold',
+                line.tone === 'discount' && 'text-success',
+                line.tone === 'muted' && 'text-muted-foreground text-xs'
+              )}>
+              {`${line.tone === 'discount' ? '−' : ''}${formatNaira(Math.abs(line.kobo))}`}
+            </Text>
+          </View>
+        ))}
+        <View className="border-border flex-row items-baseline justify-between gap-3 border-t pt-3">
+          <Text className="text-base font-bold">Total</Text>
+          <Text className="text-base font-bold">{totalKobo !== null ? formatNaira(totalKobo) : '—'}</Text>
+        </View>
+        {children}
+      </View>
+    </>
   );
 }

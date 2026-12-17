@@ -13,6 +13,7 @@ export const LAB_ENDPOINTS = {
   bookings: '/labs/bookings',
   booking: (bookingId: string) => `/labs/bookings/${id(bookingId)}`,
   cancelBooking: (bookingId: string) => `/labs/bookings/${id(bookingId)}/cancel`,
+  receipt: (bookingId: string) => `/labs/bookings/${id(bookingId)}/receipt`,
   requests: '/labs/requests',
   closeRequest: (requestId: string) => `/labs/requests/${id(requestId)}/close`,
 } as const;

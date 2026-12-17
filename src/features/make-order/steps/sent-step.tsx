@@ -6,7 +6,7 @@ import type { OrderKind } from '../types';
 
 type SentStepProps = {
   kind: OrderKind;
-  mode: 'all' | 'ask' | 'order' | 'booked' | 'confirming';
+  mode: 'all' | 'ask' | 'order' | 'booked' | 'confirming' | 'none';
   name: string | null;
   reference: string;
 };
@@ -29,7 +29,9 @@ export function SentStep({ kind, mode, name, reference }: SentStepProps) {
       ? 'Your payment is being confirmed. This usually takes a few seconds.'
       : mode === 'booked'
         ? `${name ?? 'The laboratory'} has your booking. We'll remind you before it's time, and your results appear on your record.`
-        : mode === 'all'
+        : mode === 'none'
+          ? `No laboratory near you lists ${name ?? 'these tests'} yet, so we sent your request to the laboratories around you. They'll reply with their price for each test.`
+          : mode === 'all'
           ? `Sent to every nearby ${who === 'pharmacies' ? 'pharmacy' : 'laboratory'} around you. The first one to accept takes your request and sends its price.`
           : mode === 'ask'
             ? `${name ?? 'The pharmacy'} will send you an itemised price.`

@@ -204,6 +204,10 @@ export async function payBooking(
   return outcome;
 }
 
+export async function bookingReceipt(id: string) {
+  return labsApi.receipt(id);
+}
+
 export async function cancelBooking(id: string, reason?: string) {
   await labsApi.cancelBooking(id, reason);
   await refreshLabs();

@@ -23,7 +23,7 @@ import * as Haptics from 'expo-haptics';
 import * as React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import type { LocationDraft } from '../types';
-import type { PayLine } from '@/features/payment/pay-sheet';
+import { PayBreakdown, type PayLine } from '@/features/payment/pay-sheet';
 
 const DAYS_AHEAD = 14;
 const DAY_MS = 86_400_000;
@@ -47,16 +47,17 @@ export type LabCheckout = ReturnType<typeof useLabCheckout>;
 // what the pay step lists for a lab booking, the same lines the website shows
 export function labPayLines(pricing: LabQuote['pricing'] | undefined): PayLine[] {
   if (!pricing) return [];
+  // the same lines and wording as a pharmacy order: the tests at what they cost, then fees, then the discount as a side note
   return [
-    { label: 'Tests', kobo: pricing.testsSubtotalKobo },
+    { label: 'Tests', kobo: pricing.testsNetKobo },
+    { label: 'Home collection', kobo: pricing.collectionFeeKobo },
+    { label: 'Delivery', kobo: pricing.deliveryFeeKobo },
+    { label: 'Service fee', kobo: pricing.serviceFeeKobo },
     {
-      label: `Partner discount (${pricing.discountPercent}% off)`,
+      label: `Partner discount (${pricing.discountPercent}% off, already included)`,
       kobo: pricing.discountKobo,
-      tone: 'discount' as const,
+      tone: 'muted' as const,
     },
-    { label: 'Home collection fee', kobo: pricing.collectionFeeKobo },
-    { label: 'Delivery fee', kobo: pricing.deliveryFeeKobo },
-    { label: 'NairaClinic service fee', kobo: pricing.serviceFeeKobo },
   ].filter((line, index) => index === 0 || line.kobo > 0);
 }
 
@@ -275,19 +276,6 @@ function Chip({
   );
 }
 
-function Money({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
-  return (
-    <View className="flex-row items-baseline justify-between gap-3">
-      <Text className={cn(strong ? 'text-base font-bold' : 'text-[13px] text-muted-foreground')}>
-        {label}
-      </Text>
-      <Text className={cn(strong ? 'text-xl font-extrabold' : 'text-[13px] font-semibold')}>
-        {formatNaira(value)}
-      </Text>
-    </View>
-  );
-}
-
 export function LabCheckoutStep({ checkout }: { checkout: LabCheckout }) {
   const { priced, lab, collection, resultDelivery } = checkout;
   if (!lab) return null;
@@ -472,25 +460,8 @@ export function LabCheckoutStep({ checkout }: { checkout: LabCheckout }) {
         />
       </Block>
 
-      <View className="gap-2 rounded-2xl border border-border bg-secondary/30 p-4">
-        <Money label="Tests" value={priced.pricing.testsSubtotalKobo} />
-        {priced.pricing.discountKobo > 0 ? (
-          <Money
-            label={`Partner discount (${priced.pricing.discountPercent}% off)`}
-            value={-priced.pricing.discountKobo}
-          />
-        ) : null}
-        {priced.pricing.collectionFeeKobo ? (
-          <Money label="Home collection" value={priced.pricing.collectionFeeKobo} />
-        ) : null}
-        {priced.pricing.deliveryFeeKobo ? (
-          <Money label="Result delivery" value={priced.pricing.deliveryFeeKobo} />
-        ) : null}
-        {priced.pricing.serviceFeeKobo ? (
-          <Money label="Service fee" value={priced.pricing.serviceFeeKobo} />
-        ) : null}
-        <View className="my-1 h-px bg-border" />
-        <Money strong label="Total" value={priced.pricing.totalKobo} />
+      <View className="gap-2">
+        <PayBreakdown lines={labPayLines(priced.pricing)} totalKobo={priced.pricing.totalKobo} />
       </View>
     </View>
   );

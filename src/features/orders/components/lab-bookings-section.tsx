@@ -1,4 +1,4 @@
-import { cancelBooking, payBooking, useLabBooking } from '@/api/labs';
+import { bookingReceipt, cancelBooking, payBooking, useLabBooking } from '@/api/labs';
 import { closeLabBooking, useLabBookingOpener } from '../ui-store';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -298,6 +298,22 @@ export function LabBookingSheet({
             <Text className="text-muted-foreground text-[13px] leading-5">
               {booking.cancelReason}
             </Text>
+          ) : null}
+          {booking.paid ? (
+            <ActionButton
+              size="md"
+              variant="outline"
+              label={busy ? 'Opening…' : 'Receipt'}
+              disabled={busy}
+              onPress={async () => {
+                setBusy(true);
+                const receipt = await attempt("Couldn't open the receipt", () =>
+                  bookingReceipt(booking.id)
+                );
+                setBusy(false);
+                if (receipt) Linking.openURL(receipt.url);
+              }}
+            />
           ) : null}
           {booking.status === 'pending_payment' || booking.canCancel ? (
             <View className="gap-2">

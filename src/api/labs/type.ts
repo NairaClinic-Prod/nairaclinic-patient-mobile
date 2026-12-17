@@ -61,6 +61,8 @@ export type LabQuote = {
   lines: { name: string; sample: string; priceKobo: number }[];
   requiresFacilityVisit: boolean;
   blockingTests: { name: string }[];
+  requiresHomeCollection?: boolean;
+  homeOnlyTests?: { name: string }[];
   allowedCollectionOptions: LabCollection[];
   allowedResultDelivery: ResultDelivery[];
   facility: { address: string; area: string; phone: string | null; hours: LabHours[] };

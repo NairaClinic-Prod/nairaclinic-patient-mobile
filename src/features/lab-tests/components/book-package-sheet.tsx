@@ -74,7 +74,14 @@ export function BookPackageSheet({
   const lab = React.useMemo(() => (picked && item ? optionOf(picked, item) : null), [picked, item]);
   const checkout = useLabCheckout({
     lab: stage === 'checkout' ? lab : null,
-    collection: item?.homeVisit ? 'home' : 'lab_visit',
+    // home when the package and this lab allow it, or when this lab doesn't see patients at the facility for it
+    collection: picked
+      ? picked.homeCollection && (item?.homeVisit || !picked.labVisits)
+        ? 'home'
+        : 'lab_visit'
+      : item?.homeVisit
+        ? 'home'
+        : 'lab_visit',
     location,
     platformPackageId: item?.id,
   });
