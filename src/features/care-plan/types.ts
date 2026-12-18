@@ -54,6 +54,9 @@ export type Encounter = {
   // empty when the doctor didn't record one
   diagnosis: string;
   dateIso: string;
+  // When its medicines and tests were written or added: each order window counts from here.
+  medicinesFromIso: string;
+  testsFromIso: string;
   doctor: string;
   prescriptionId?: string | null;
   external: boolean;

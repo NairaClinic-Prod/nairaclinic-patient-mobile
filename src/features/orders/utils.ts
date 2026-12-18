@@ -36,31 +36,27 @@ export function orderTone(status: OrderStatus): PillTone {
   return 'inactive';
 }
 
-// past the one-month order window: a cancelled order reads "Expired" and nothing can be reordered
-export function pastOrderWindow(createdAt: string) {
-  const created = new Date(createdAt);
-  if (Number.isNaN(created.getTime())) return false;
-  const end = new Date(created);
-  end.setMonth(end.getMonth() + 1);
-  return end.getTime() < Date.now();
-}
+// past the one-month window that started when the medicines were prescribed or added, as the server says:
+// a cancelled order reads "Expired" and nothing can be reordered
+export const pastOrderWindow = (row: { orderWindowEndsAt: string | null }) =>
+  Boolean(row.orderWindowEndsAt) && new Date(row.orderWindowEndsAt!).getTime() < Date.now();
 
 export const orderStatusLabel = (
-  order: Pick<PharmacyOrder, 'status' | 'paymentPending' | 'createdAt'>
+  order: Pick<PharmacyOrder, 'status' | 'paymentPending' | 'orderWindowEndsAt'>
 ) =>
   order.paymentPending
     ? 'Payment pending'
-    : order.status === 'cancelled' && pastOrderWindow(order.createdAt)
+    : order.status === 'cancelled' && pastOrderWindow(order)
       ? 'Expired'
       : ORDER_STATUS_LABEL[order.status];
 
 // closed and cancelled orders can go out again, until the one-month window ends
-export const canReorderOrder = (order: Pick<PharmacyOrder, 'status' | 'createdAt'>) =>
-  ['cancelled', 'declined', 'expired'].includes(order.status) && !pastOrderWindow(order.createdAt);
+export const canReorderOrder = (order: Pick<PharmacyOrder, 'status' | 'orderWindowEndsAt'>) =>
+  ['cancelled', 'declined', 'expired'].includes(order.status) && !pastOrderWindow(order);
 
-export const canReorderRequest = (request: Pick<ShoppingRequest, 'status' | 'createdAt'>) =>
+export const canReorderRequest = (request: Pick<ShoppingRequest, 'status' | 'orderWindowEndsAt'>) =>
   request.status !== 'expired' &&
-  !pastOrderWindow(request.createdAt) &&
+  !pastOrderWindow(request) &&
   (request.status === 'closed' || request.status === 'cancelled');
 
 export function statusLine(order: PharmacyOrder) {

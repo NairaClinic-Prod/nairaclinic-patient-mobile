@@ -6,7 +6,7 @@ import { LabBookingSheet } from '@/features/orders/components/lab-bookings-secti
 import type { LabBooking } from '@/api/labs';
 import { TEST_NOTE } from '../constants';
 import type { CareTest, Encounter } from '../types';
-import { formatDateTime, ORDER_CLOSED_HINT, withinOrderWindow } from '../utils';
+import { formatDateTime, ORDER_WINDOW_NOTE, withinOrderWindow } from '../utils';
 import { useBookedTests } from '../booked-tests';
 import { CareItemRow, type ItemTag } from './care-item-row';
 import { showWhyNotOrder } from './why-not-order-sheet';
@@ -44,7 +44,7 @@ function testTag(test: CareTest, orderOpen: boolean, booked = false): ItemTag {
     return {
       tone: 'inactive',
       label: 'Order period passed',
-      reason: 'Tests can only be ordered for 2 months after the consultation.',
+      reason: ORDER_WINDOW_NOTE.test,
     };
   return {
     tone: 'info',
@@ -55,7 +55,7 @@ function testTag(test: CareTest, orderOpen: boolean, booked = false): ItemTag {
 
 export function TestRow({ test, encounter, handlers, compact = false, extra }: TestRowProps) {
   const resulted = test.status === 'resulted';
-  const orderOpen = withinOrderWindow(encounter.dateIso, 'test');
+  const orderOpen = withinOrderWindow(encounter.testsFromIso, 'test');
   const booked = useBookedTests();
   // a test with a live or completed booking cannot be ordered again
   const booking = resulted ? undefined : booked.get(`${test.encounterId}::${test.name}`);
@@ -103,7 +103,7 @@ export function TestRow({ test, encounter, handlers, compact = false, extra }: T
                         ? 'Order. This test already has a lab booking.'
                         : orderOpen
                           ? 'Order'
-                          : `Order. ${ORDER_CLOSED_HINT}`
+                          : `Order. ${ORDER_WINDOW_NOTE.test}`
                     }
                     className={blocked || !orderOpen ? 'opacity-45' : undefined}
                     onPress={() => {
@@ -113,7 +113,7 @@ export function TestRow({ test, encounter, handlers, compact = false, extra }: T
                       }
                       if (!orderOpen) {
                         showWhyNotOrder(
-                          'Tests can only be ordered for 2 months after the consultation.',
+                          ORDER_WINDOW_NOTE.test,
                           'test'
                         );
                         return;

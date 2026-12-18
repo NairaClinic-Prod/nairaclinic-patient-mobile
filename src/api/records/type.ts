@@ -26,7 +26,7 @@ export type VitalRow = {
   history?: VitalHistoryEntry[];
 };
 
-export type PrescriptionRecord = { id: string; status?: string; itemsJson: unknown };
+export type PrescriptionRecord = { id: string; status?: string; itemsJson: unknown; createdAt?: string | null };
 
 export type ConsultationRecord = {
   id: string;
@@ -39,6 +39,8 @@ export type ConsultationRecord = {
   reason?: string | null;
   labTests?: string[] | null;
   doctorMedications?: unknown[] | null;
+  // When the doctor wrote the tests and medicines; their order windows start here.
+  reportCreatedAt?: string | null;
   prescription?: PrescriptionRecord | null;
   doctor?: { name?: string | null; specialty?: string | null } | null;
 };

@@ -16,9 +16,9 @@ import {
   daysRemaining,
   formatDate,
   isOrderable,
-  ORDER_CLOSED_HINT,
   plural,
   withinOrderWindow,
+  ORDER_WINDOW_NOTE,
 } from '../utils';
 import { CareItemRow, type ItemTag } from './care-item-row';
 import { showWhyNotOrder } from './why-not-order-sheet';
@@ -98,11 +98,11 @@ export function medicationTag(
       label: 'Course ended',
       reason: 'The prescribed number of days is over, so there is nothing left to order.',
     };
-  if (!withinOrderWindow(encounter.dateIso, 'medicine'))
+  if (!withinOrderWindow(encounter.medicinesFromIso, 'medicine'))
     return {
       tone: 'inactive',
       label: 'Order period passed',
-      reason: 'Medicines can only be ordered for 1 month after the consultation.',
+      reason: ORDER_WINDOW_NOTE.medicine,
     };
   if (!isOrderable(med))
     return {
@@ -125,7 +125,7 @@ export function MedicationRow({
   const instruction = med.instruction.trim() || DEFAULT_MED_NOTE;
   const note = compact || med.state === 'available' ? instruction : OWNED_NOTE;
   const ended = courseEnded(med);
-  const windowOpen = withinOrderWindow(encounter.dateIso, 'medicine');
+  const windowOpen = withinOrderWindow(encounter.medicinesFromIso, 'medicine');
   const left = daysRemaining(med);
   const key = orderKeyOf(med);
   const pending = orders.pendingOrder(key);
@@ -136,7 +136,7 @@ export function MedicationRow({
   const deactivatedReason = delivered
     ? 'This prescription was already collected, so it can’t be ordered again.'
     : !windowOpen
-      ? ORDER_CLOSED_HINT
+      ? ORDER_WINDOW_NOTE.medicine
       : ended
         ? 'This course has ended.'
         : "It was not added from a prescription, so it can't be ordered here.";

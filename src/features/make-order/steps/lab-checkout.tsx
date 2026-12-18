@@ -109,6 +109,14 @@ export function useLabCheckout({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [labId]);
 
+  // with no place picked before, the typed delivery address prices the rider once the patient stops typing
+  const [typedTo, setTypedTo] = React.useState('');
+  React.useEffect(() => {
+    const timer = setTimeout(() => setTypedTo(deliveryAddress.trim()), 700);
+    return () => clearTimeout(timer);
+  }, [deliveryAddress]);
+  const deliveryTo = location.address || (resultDelivery === 'delivery' ? typedTo : '');
+
   const input: LabQuoteInput | null = React.useMemo(
     () =>
       lab
@@ -116,6 +124,9 @@ export function useLabCheckout({
             branchId: lab.id,
             collection,
             ...(resultDelivery ? { resultDelivery } : {}),
+            // the rider is priced from the lab to the place picked before, so the price shows before choosing
+            ...(deliveryTo ? { deliveryAddress: deliveryTo } : {}),
+            ...(location.point ? { deliveryLat: location.point.lat, deliveryLng: location.point.lng } : {}),
             ...(responseId
               ? { responseId }
               : platformPackageId
@@ -123,7 +134,7 @@ export function useLabCheckout({
                 : { testIds: lab.matched.flatMap((entry) => (entry.testId ? [entry.testId] : [])) }),
           }
         : null,
-    [lab, collection, resultDelivery, responseId, platformPackageId]
+    [lab, collection, resultDelivery, deliveryTo, location.point, responseId, platformPackageId]
   );
   const quote = useLabQuote(input);
   const priced = quote.data ?? null;

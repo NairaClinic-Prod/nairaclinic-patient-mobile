@@ -63,6 +63,9 @@ export type LabQuoteInput = {
   consultationId?: string;
   collection?: LabCollection;
   resultDelivery?: ResultDelivery;
+  deliveryAddress?: string;
+  deliveryLat?: number;
+  deliveryLng?: number;
 };
 
 export type LabQuote = {
@@ -74,7 +77,8 @@ export type LabQuote = {
   allowedCollectionOptions: LabCollection[];
   allowedResultDelivery: ResultDelivery[];
   facility: { address: string; area: string; phone: string | null; hours: LabHours[] };
-  fees: { homeCollectionKobo: number; resultDeliveryKobo: number };
+  // the rider's price for a printed copy; null until there is an address to price to
+  fees: { homeCollectionKobo: number; resultDeliveryKobo: number | null };
   pricing: {
     testsSubtotalKobo: number;
     discountKobo: number;

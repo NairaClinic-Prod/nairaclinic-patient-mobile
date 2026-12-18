@@ -20,6 +20,8 @@ export type PharmacyOrder = {
   externalRecordId: string | null;
   status: OrderStatus;
   createdAt: string;
+  // One month after the medicines were prescribed or added; reorders stop here.
+  orderWindowEndsAt: string | null;
   pharmacyName: string;
   pharmacyAddress: string | null;
   pharmacyState: string | null;
@@ -92,6 +94,7 @@ export type ShoppingRequest = {
   prescriptionId: string | null;
   externalRecordId: string | null;
   createdAt: string;
+  orderWindowEndsAt: string | null;
   status: 'open' | 'closed' | 'expired' | 'cancelled';
   fulfilment: 'pickup' | 'delivery';
   area: string | null;
@@ -172,6 +175,7 @@ export type RawOrder = {
   externalRecordId?: string | null;
   status: OrderStatus;
   createdAt: string;
+  orderWindowEndsAt?: string | null;
   pharmacy: {
     id: string;
     name: string;
@@ -214,6 +218,7 @@ export type RawOpenRequest = {
   prescriptionId?: string | null;
   externalRecordId?: string | null;
   createdAt: string;
+  orderWindowEndsAt?: string | null;
   status: string;
   expiredAt?: string | null;
   fulfilment?: 'pickup' | 'delivery';

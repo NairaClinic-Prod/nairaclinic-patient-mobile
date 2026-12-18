@@ -13,7 +13,7 @@ type ClosedRequestCardProps = {
 };
 
 export function ClosedRequestCard({ request, onOpen, onReorder }: ClosedRequestCardProps) {
-  const expired = request.status === 'expired' || pastOrderWindow(request.createdAt);
+  const expired = request.status === 'expired' || pastOrderWindow(request);
   const timedOut = request.status === 'closed';
   const reorder = canReorderRequest(request);
   const names = request.items.map(medicineLine);
@@ -35,7 +35,7 @@ export function ClosedRequestCard({ request, onOpen, onReorder }: ClosedRequestC
       <View className="border-border gap-3 border-t pt-3">
         <Text className="text-muted-foreground text-[13px] leading-5">
           {expired
-            ? "This prescription is past its one-month order window, so it can't be ordered any more."
+            ? "This prescription is past its order window (1 month after it was prescribed or added), so it can't be ordered any more."
             : timedOut
               ? 'No pharmacy replied in time, so this request closed. Tap Reorder to send it again.'
               : 'You cancelled this request. Tap Reorder to send it again.'}

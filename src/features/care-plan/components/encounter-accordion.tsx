@@ -32,7 +32,13 @@ import Animated, {
 } from 'react-native-reanimated';
 import { ISSUED_BY } from '../constants';
 import type { CareMedication, CarePlanTab, Encounter } from '../types';
-import { formatDate, isOrderable, ORDER_CLOSED_HINT, plural, withinOrderWindow } from '../utils';
+import {
+  formatDate,
+  isOrderable,
+  ORDER_WINDOW_NOTE,
+  plural,
+  withinOrderWindow,
+} from '../utils';
 import { orderKeyOf, useMedicineOrderState } from '../order-state';
 import { useMedicineReminderState } from '../reminder-state';
 import {
@@ -103,13 +109,13 @@ function EncounterOrderButton({
     const key = orderKeyOf(med);
     return !orders.isOpen(key) && !orders.isDelivered(key) && !orders.pendingOrder(key);
   });
-  const windowOpen = withinOrderWindow(encounter.dateIso, 'medicine');
+  const windowOpen = withinOrderWindow(encounter.medicinesFromIso, 'medicine');
   const allGone = orderable.length > 0 && actionable.length === 0;
   const blocked = actionable.length === 0 || !windowOpen;
   const reason = allGone
     ? 'Every medicine here is already ordered, delivered, or being paid for.'
     : !windowOpen
-      ? ORDER_CLOSED_HINT
+      ? ORDER_WINDOW_NOTE.medicine
       : undefined;
   // like a single medicine: unpaid shows its payment, a live request or order opens that one
   const key = orderKeyOf(encounter);
@@ -161,11 +167,11 @@ function EncounterTestsButton({
   encounter: Encounter;
   handlers?: { onOrderTests?: (encounter: Encounter) => void };
 }) {
-  const windowOpen = withinOrderWindow(encounter.dateIso, 'test');
+  const windowOpen = withinOrderWindow(encounter.testsFromIso, 'test');
   const anyAwaiting = encounter.tests.some((test) => test.status !== 'resulted');
   const blocked = !windowOpen || !anyAwaiting;
   const reason = !windowOpen
-    ? 'Tests can only be ordered for 2 months after the consultation.'
+    ? ORDER_WINDOW_NOTE.test
     : !anyAwaiting
       ? 'All tests here already have results.'
       : undefined;

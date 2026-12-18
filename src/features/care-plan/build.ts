@@ -149,6 +149,9 @@ export function buildEncounters(
         heading: readableLabel(consultationReason(consultation) || 'Consultation'),
         diagnosis: consultation.diagnosis?.trim() ?? '',
         dateIso,
+        medicinesFromIso:
+          consultation.prescription?.createdAt ?? consultation.reportCreatedAt ?? dateIso,
+        testsFromIso: consultation.reportCreatedAt ?? dateIso,
         doctor: consultation.doctor?.name ? drName(consultation.doctor.name) : 'Your doctor',
         prescriptionId,
         external: false,
@@ -169,6 +172,9 @@ export function buildEncounters(
       heading: 'External prescription',
       diagnosis: '',
       dateIso,
+      // The patient's own record counts from when they added it, not the date on the paper.
+      medicinesFromIso: record.createdAt || dateIso,
+      testsFromIso: record.createdAt || dateIso,
       doctor: record.clinic || 'External prescriber',
       prescriptionId: null,
       external: true,
