@@ -56,26 +56,12 @@ export function PaySheet({
   onPay,
   notice,
 }: PaySheetProps) {
-  const [picked, setPicked] = React.useState<PayChoice | null>(null);
-  const payment = usePayment(totalKobo === null ? null : totalKobo / 100, picked);
-  const ready = totalKobo !== null;
-  const fromWalletKobo = ready ? Math.min(payment.balanceNgn * 100, totalKobo) : 0;
-  const chargedKobo = ready
-    ? payment.choice === 'wallet'
-      ? 0
-      : Math.max(0, totalKobo - fromWalletKobo)
-    : 0;
-  const action = !ready
-    ? actionVerb
-    : payment.choice === 'wallet' || chargedKobo === 0
-      ? `${actionVerb} ${formatNaira(totalKobo)} from wallet`
-      : payment.choice === 'card'
-        ? `${actionVerb} ${formatNaira(chargedKobo)} with card`
-        : `${actionVerb} ${formatNaira(chargedKobo)} with Paystack`;
+  const pay = usePayChoice(totalKobo, actionVerb);
+  const { payment, setPicked, ready, action } = pay;
 
   React.useEffect(() => {
     if (open) setPicked(null);
-  }, [open]);
+  }, [open, setPicked]);
 
   return (
     <Sheet
@@ -114,37 +100,65 @@ export function PaySheet({
           <Text className="text-muted-foreground text-xs font-medium tracking-[2px] uppercase">
             You pay
           </Text>
-          <Text className="text-4xl font-extrabold">{ready ? formatNaira(totalKobo) : '—'}</Text>
+          <Text className="text-4xl font-extrabold">{totalKobo !== null ? formatNaira(totalKobo) : '—'}</Text>
           {summary ? <Text className="text-muted-foreground text-[13px]">{summary}</Text> : null}
         </View>
 
         <PaymentOptions payment={payment} onChoice={setPicked} />
 
         <View className="gap-2">
-          <PayBreakdown lines={lines} totalKobo={ready ? totalKobo : null}>
-            {ready && fromWalletKobo > 0 ? (
-              <>
-                <View className="flex-row items-baseline justify-between gap-3">
-                  <Text className="text-muted-foreground text-[13px]">From your wallet and coins</Text>
-                  <Text className="text-muted-foreground text-[13px] font-semibold">
-                    {`−${formatNaira(fromWalletKobo)}`}
-                  </Text>
-                </View>
-                {chargedKobo > 0 ? (
-                  <View className="flex-row items-baseline justify-between gap-3">
-                    <Text className="text-[13px] font-bold">
-                      {payment.choice === 'card' ? 'Charged to your card' : 'Paid on Paystack'}
-                    </Text>
-                    <Text className="text-[13px] font-bold">{formatNaira(chargedKobo)}</Text>
-                  </View>
-                ) : null}
-              </>
-            ) : null}
+          <PayBreakdown lines={lines} totalKobo={totalKobo}>
+            <WalletRows pay={pay} />
           </PayBreakdown>
           {notice}
         </View>
       </View>
     </Sheet>
+  );
+}
+
+// how the patient pays: the wallet goes first, the chosen card or Paystack pays the rest
+export function usePayChoice(totalKobo: number | null, actionVerb = 'Pay') {
+  const [picked, setPicked] = React.useState<PayChoice | null>(null);
+  const payment = usePayment(totalKobo === null ? null : totalKobo / 100, picked);
+  const ready = totalKobo !== null;
+  const fromWalletKobo = ready ? Math.min(payment.balanceNgn * 100, totalKobo) : 0;
+  const chargedKobo = ready ? (payment.choice === 'wallet' ? 0 : Math.max(0, totalKobo - fromWalletKobo)) : 0;
+  const action = !ready
+    ? actionVerb
+    : payment.choice === 'wallet' || chargedKobo === 0
+      ? `${actionVerb} ${formatNaira(totalKobo)} from wallet`
+      : payment.choice === 'card'
+        ? `${actionVerb} ${formatNaira(chargedKobo)} with card`
+        : `${actionVerb} ${formatNaira(chargedKobo)} with Paystack`;
+  return { payment, setPicked, ready, fromWalletKobo, chargedKobo, action };
+}
+
+export type PayChoiceState = ReturnType<typeof usePayChoice>;
+
+// the payment methods, for checkouts that take payment on the same page
+export function PayMethods({ pay }: { pay: PayChoiceState }) {
+  return <PaymentOptions payment={pay.payment} onChoice={pay.setPicked} />;
+}
+
+// under the total: what the wallet covers and what the card or Paystack is charged
+export function WalletRows({ pay }: { pay: PayChoiceState }) {
+  if (!pay.ready || pay.fromWalletKobo <= 0) return null;
+  return (
+    <>
+      <View className="flex-row items-baseline justify-between gap-3">
+        <Text className="text-muted-foreground text-[13px]">From your wallet and coins</Text>
+        <Text className="text-muted-foreground text-[13px] font-semibold">{`−${formatNaira(pay.fromWalletKobo)}`}</Text>
+      </View>
+      {pay.chargedKobo > 0 ? (
+        <View className="flex-row items-baseline justify-between gap-3">
+          <Text className="text-[13px] font-bold">
+            {pay.payment.choice === 'card' ? 'Charged to your card' : 'Paid on Paystack'}
+          </Text>
+          <Text className="text-[13px] font-bold">{formatNaira(pay.chargedKobo)}</Text>
+        </View>
+      ) : null}
+    </>
   );
 }
 

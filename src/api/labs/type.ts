@@ -42,6 +42,10 @@ export type PriceRequest = {
   id: string;
   reference: string;
   consultationId: string | null;
+  widenedAt: string | null;
+  widerLabs: number;
+  canWiden: boolean;
+  noLabsAround: boolean;
   tests: string[];
   area: string;
   collection: LabCollection;
@@ -54,6 +58,31 @@ export type PriceRequest = {
 export type LabSlot = { start: string; end: string; remaining: number };
 
 export type LabHours = { day: number; open: boolean; from: string; to: string };
+
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+// "Mon – Fri · 08:00 – 17:00", with days that share hours grouped, Monday first
+export function openingHoursRows(hours: LabHours[]) {
+  const ordered = [1, 2, 3, 4, 5, 6, 0].map(
+    (day) => hours.find((h) => h.day === day) ?? { day, open: false, from: '', to: '' }
+  );
+  const text = (h: LabHours) =>
+    !h.open
+      ? 'Closed'
+      : h.from === '00:00' && (h.to === '23:59' || h.to === '24:00')
+        ? 'Open 24 hours'
+        : `${h.from} – ${h.to}`;
+  const rows: { days: string; time: string }[] = [];
+  let first = 0;
+  for (let i = 1; i <= ordered.length; i++) {
+    if (i < ordered.length && text(ordered[i]!) === text(ordered[first]!)) continue;
+    const from = DAY_NAMES[ordered[first]!.day]!;
+    const to = DAY_NAMES[ordered[i - 1]!.day]!;
+    rows.push({ days: first === i - 1 ? from : `${from} – ${to}`, time: text(ordered[first]!) });
+    first = i;
+  }
+  return rows;
+}
 
 export type LabQuoteInput = {
   branchId: string;
@@ -96,7 +125,8 @@ export type LabQuote = {
 export type NewLabBooking = LabQuoteInput & {
   collection: LabCollection;
   resultDelivery: ResultDelivery;
-  slotStart: string;
+  // only for home collection; a lab visit is a walk-in
+  slotStart?: string;
   contactName: string;
   contactPhone: string;
   address?: string;
@@ -243,6 +273,8 @@ export type RawBooking = {
   lab: { name: string; branchName: string; address: string; phone: string | null };
   collection: LabCollection;
   slotStart: string;
+  slotEnd?: string;
+  walkIn?: boolean;
   address: string | null;
   resultDelivery?: ResultDelivery;
   deliveryStatus?: 'pending' | 'dispatched' | 'delivered' | null;
@@ -373,6 +405,10 @@ export type RawRequest = {
   status: string;
   expiresAt: string;
   createdAt: string;
+  widenedAt?: string | null;
+  widerLabs?: number;
+  canWiden?: boolean;
+  noLabsAround?: boolean;
   responses: {
     id: string;
     branchId: string;

@@ -1,6 +1,7 @@
 import { useHomeProfile } from '@/api/home';
 import {
   bookAndPay,
+  openingHoursRows,
   useLabQuote,
   useLabSlots,
   type LabBooking,
@@ -16,11 +17,12 @@ import { Text } from '@/components/ui/text';
 import { ScheduleSteps } from '@/features/booking/components/schedule-steps';
 import type { DayOfSlots } from '@/features/booking/types';
 import { formatNaira } from '@/features/orders/utils';
+import { cn } from '@/lib/utils';
 import { validatePhone } from '@/lib/validation';
 import * as React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import type { LocationDraft } from '../types';
-import { PayBreakdown, type PayLine } from '@/features/payment/pay-sheet';
+import { PayBreakdown, PayMethods, usePayChoice, WalletRows, type PayLine } from '@/features/payment/pay-sheet';
 
 const DAYS_AHEAD = 14;
 const DAY_MS = 86_400_000;
@@ -39,6 +41,9 @@ type CheckoutInput = {
   platformPackageId?: string;
 };
 
+
+// how long a paid lab visit stays open for a walk-in; the server holds the same number
+const WALK_IN_DAYS = 30;
 export type LabCheckout = ReturnType<typeof useLabCheckout>;
 
 // what the pay step lists for a lab booking, the same lines the website shows
@@ -141,7 +146,8 @@ export function useLabCheckout({
   );
   const quote = useLabQuote(input);
   const priced = quote.data ?? null;
-  const slots = useLabSlots(labId, date, collection);
+  // a lab visit is a walk-in during opening hours, so only home collection picks a time
+  const slots = useLabSlots(collection === 'home' ? labId : null, date, collection);
 
   // Keep to what the server allows for these tests.
   React.useEffect(() => {
@@ -178,7 +184,7 @@ export function useLabCheckout({
   const phoneCheck = validatePhone(phone);
   const problems: string[] = [];
   if (!priced) problems.push('Prices');
-  if (!slot) problems.push(collection === 'home' ? 'An arrival window' : 'An appointment time');
+  if (collection === 'home' && !slot) problems.push('An arrival window');
   if (!resultDelivery) problems.push('How you get your results');
   if (name.trim().length < 2) problems.push('Patient name');
   if (!phoneCheck.valid) problems.push('A valid phone number');
@@ -189,13 +195,13 @@ export function useLabCheckout({
   }
 
   async function submit(onReturn?: () => void, paymentMethodId?: string) {
-    if (!input || !slot || !resultDelivery || problems.length)
+    if (!input || !resultDelivery || problems.length)
       throw new Error(`Still needed: ${problems.join(', ')}.`);
     const body = {
       ...input,
       collection,
       resultDelivery,
-      slotStart: slot,
+      ...(collection === 'home' && slot ? { slotStart: slot } : {}),
       contactName: name.trim(),
       contactPhone: phoneCheck.formatted,
       ...(collection === 'home' ? { address: address.trim(), ...(area ? { area } : {}) } : {}),
@@ -213,6 +219,9 @@ export function useLabCheckout({
       setBusy(false);
     }
   }
+
+  // tests are paid on the checkout page itself, under the breakdown
+  const pay = usePayChoice(priced?.pricing.totalKobo ?? null);
 
   return {
     lab,
@@ -241,6 +250,7 @@ export function useLabCheckout({
     problems,
     busy,
     submit,
+    pay,
   };
 }
 
@@ -307,21 +317,44 @@ export function LabCheckoutStep({ checkout }: { checkout: LabCheckout }) {
         ))}
       </View>
 
-      <ScheduleSteps
-        days={labDays}
-        caption={collection === 'home' ? 'Showing arrival windows' : 'Showing appointment times'}
-        timeLoading={checkout.slots.isPending}
-        dayKey={checkout.date}
-        slotId={checkout.slot}
-        firstNumber={1}
-        onDay={checkout.setDate}
-        onSlot={checkout.setSlot}
-      />
-      {!checkout.slots.isPending && visibleSlots === 0 ? (
-        <Text className="text-[13px] leading-5 text-muted-foreground">
-          No times are open on this day. Try another day.
-        </Text>
-      ) : null}
+      {collection === 'home' ? (
+        <>
+          <ScheduleSteps
+            days={labDays}
+            caption="Showing arrival windows"
+            timeLoading={checkout.slots.isPending}
+            dayKey={checkout.date}
+            slotId={checkout.slot}
+            firstNumber={1}
+            onDay={checkout.setDate}
+            onSlot={checkout.setSlot}
+          />
+          {!checkout.slots.isPending && visibleSlots === 0 ? (
+            <Text className="text-[13px] leading-5 text-muted-foreground">
+              No times are open on this day. Try another day.
+            </Text>
+          ) : null}
+        </>
+      ) : (
+        <Block title="Visit the lab any time it's open">
+          <View className="gap-2.5">
+            <Text className="text-[13px] leading-5 text-muted-foreground">
+              {`No appointment needed: walk in during opening hours within ${WALK_IN_DAYS} days of paying.`}
+            </Text>
+            <View className="gap-1.5 rounded-2xl border border-border p-3.5">
+              <Text className="mb-1 text-[13px] font-semibold">Opening hours</Text>
+              {openingHoursRows(priced.facility.hours).map((row) => (
+                <View key={row.days} className="flex-row items-baseline justify-between gap-3">
+                  <Text className="text-[13px] text-muted-foreground">{row.days}</Text>
+                  <Text className={cn('text-[13px]', row.time === 'Closed' && 'text-muted-foreground')}>
+                    {row.time}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        </Block>
+      )}
 
       <Block title="How do you want your results?">
         <View className="gap-2.5">
@@ -381,7 +414,14 @@ export function LabCheckoutStep({ checkout }: { checkout: LabCheckout }) {
       </Block>
 
       <View className="gap-2">
-        <PayBreakdown lines={labPayLines(priced.pricing)} totalKobo={priced.pricing.totalKobo} />
+        <PayBreakdown lines={labPayLines(priced.pricing)} totalKobo={priced.pricing.totalKobo}>
+          <WalletRows pay={checkout.pay} />
+        </PayBreakdown>
+      </View>
+
+      <View className="gap-3">
+        <Text className="text-[15px] font-bold">How do you want to pay?</Text>
+        <PayMethods pay={checkout.pay} />
       </View>
     </View>
   );

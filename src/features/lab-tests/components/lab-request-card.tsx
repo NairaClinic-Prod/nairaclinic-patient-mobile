@@ -29,7 +29,11 @@ export function LabRequestCard({
   const shown = expanded ? request.tests : request.tests.slice(0, MEDICINES_SHOWN);
   const note = replies
     ? `${replies === 1 ? 'A laboratory' : `${replies} laboratories`} replied · choose one`
-    : `Laboratories near ${request.area} are checking their prices. Replies until ${formatDay(request.expiresAt)}.`;
+    : request.noLabsAround
+      ? `No laboratory around ${request.area} replied.`
+      : request.widenedAt
+        ? `We searched wider than ${request.area}. Replies until ${formatDay(request.expiresAt)}.`
+        : `Laboratories near ${request.area} are checking their prices. Replies until ${formatDay(request.expiresAt)}.`;
 
   return (
     <View className="bg-card gap-3 rounded-2xl p-4">

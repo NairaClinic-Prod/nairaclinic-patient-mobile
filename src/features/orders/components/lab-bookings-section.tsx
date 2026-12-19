@@ -47,11 +47,12 @@ export function LabBookingsSection({
   onViewAll,
 }: LabBookingsSectionProps) {
   const [open, setOpen] = React.useState<LabBooking | null>(null);
-  // An unpaid booking only stays useful while its slot is still ahead.
+  // An unpaid booking only stays useful while its slot (or walk-in window) is still ahead.
   const list = bookings
     .filter(
       (booking) =>
-        booking.status !== 'pending_payment' || new Date(booking.slotStart).getTime() > Date.now()
+        booking.status !== 'pending_payment' ||
+        new Date(booking.walkIn ? booking.slotEnd : booking.slotStart).getTime() > Date.now()
     )
     .slice(0, limit);
 
@@ -76,7 +77,7 @@ export function LabBookingsSection({
                   {booking.items.map((item) => item.name).join(', ')}
                 </Text>
                 <Text className="text-muted-foreground text-[11px] leading-4">
-                  {`${booking.labName} · ${formatWhen(booking.slotStart)} · ${booking.reference}`}
+                  {`${booking.labName} · ${bookingWhen(booking)} · ${booking.reference}`}
                 </Text>
                 <StatusPill tone={BOOKING_STATUS[booking.status].tone}>
                   {BOOKING_STATUS[booking.status].label}
@@ -232,7 +233,7 @@ export function LabBookingSheet({
                 className="text-muted-foreground size-4"
               />
               <Text className="text-muted-foreground flex-1 text-xs leading-4.5">
-                {`${formatWhen(booking.slotStart)} · ${
+                {`${bookingWhen(booking)} · ${
                   booking.collection === 'home' ? 'Sample collected at home' : booking.address
                 }`}
               </Text>
@@ -411,4 +412,11 @@ export function OpenedLabBookingSheet() {
       onClose={closeLabBooking}
     />
   );
+}
+
+// a walk-in lab visit has no set time, only the last day to come in
+function bookingWhen(booking: LabBooking) {
+  return booking.walkIn
+    ? `Walk in until ${new Date(booking.slotEnd).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Africa/Lagos' })}`
+    : formatWhen(booking.slotStart);
 }

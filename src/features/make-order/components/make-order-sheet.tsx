@@ -1,4 +1,3 @@
-import { PaySheet } from '@/features/payment/pay-sheet';
 import { askLabs, labKeys, labsApi, toLabOption, type PriceRequest } from '@/api/labs';
 import { queryClient } from '@/api/query-client';
 import { PriceChangedError, createRequest, orderFromPharmacies, sendRequest } from '@/api/orders';
@@ -24,8 +23,8 @@ import { labSources, medicationSources } from '../search';
 import { closeMakeOrder, useMakeOrderRequest } from '../store';
 import { ChooseStep } from '../steps/choose-step';
 import { PickStep, pickNote } from '../steps/pick-step';
-import { LabResults, PharmacyResults, labTotalKobo, type Selection } from '../steps/results-step';
-import { LabCheckoutStep, labPayLines, useLabCheckout } from '../steps/lab-checkout';
+import { LabResults, PharmacyResults, type Selection } from '../steps/results-step';
+import { LabCheckoutStep, useLabCheckout } from '../steps/lab-checkout';
 import { SentStep } from '../steps/sent-step';
 import { WhereStep } from '../steps/where-step';
 import {
@@ -124,7 +123,6 @@ export function MakeOrderSheet() {
   const [sendAll, setSendAll] = React.useState(false);
   const [requestId, setRequestId] = React.useState<string | null>(null);
   const [labChosen, setLabChosen] = React.useState<LabResult | null>(null);
-  const [labPayOpen, setLabPayOpen] = React.useState(false);
   const profile = useHomeProfile();
   const checkout = useLabCheckout({
     lab: labChosen,
@@ -399,7 +397,6 @@ export function MakeOrderSheet() {
   }
 
   async function payLab(paymentMethodId?: string) {
-    setLabPayOpen(false);
     // The checkout stays on screen while Paystack is open. The confirmation opens only once the
     // patient is back in the app, in a "not yet confirmed" state, then flips when the payment
     // verifies.
@@ -618,15 +615,17 @@ export function MakeOrderSheet() {
           />
           <ActionButton
             size="md"
-            label={checkout.busy ? 'Booking…' : 'Continue'}
-            className="flex-[1.4]"
+            label={checkout.busy || busy ? 'Paying…' : checkout.pay.action}
+            className="flex-[2]"
             disabled={
               checkout.busy ||
+              busy ||
               checkout.problems.length > 0 ||
               checkout.quote.isFetching ||
-              checkout.slots.isFetching
+              checkout.slots.isFetching ||
+              checkout.pay.payment.loading
             }
-            onPress={() => setLabPayOpen(true)}
+            onPress={() => payLab(checkout.pay.payment.paymentMethodId)}
           />
         </View>
       </View>
@@ -757,16 +756,6 @@ export function MakeOrderSheet() {
           <SentStep kind={kind} mode={sent.mode} name={sent.name} reference={sent.reference} />
         ) : null}
       </Sheet>
-      <PaySheet
-        open={labPayOpen && stage === 'checkout' && Boolean(checkout.priced)}
-        onBack={() => setLabPayOpen(false)}
-        subtitle="Check the total, then pay to book."
-        summary={`${wanted.length} ${wanted.length === 1 ? 'test' : 'tests'}${labChosen ? ` · ${labChosen.labName}` : ''}`}
-        totalKobo={checkout.priced?.pricing.totalKobo ?? null}
-        lines={labPayLines(checkout.priced?.pricing)}
-        busy={checkout.busy || busy}
-        onPay={(paymentMethodId) => payLab(paymentMethodId)}
-      />
     </>
   );
 }

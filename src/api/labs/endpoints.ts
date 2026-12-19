@@ -15,5 +15,6 @@ export const LAB_ENDPOINTS = {
   cancelBooking: (bookingId: string) => `/labs/bookings/${id(bookingId)}/cancel`,
   receipt: (bookingId: string) => `/labs/bookings/${id(bookingId)}/receipt`,
   requests: '/labs/requests',
+  widenRequest: (requestId: string) => `/labs/requests/${id(requestId)}/widen`,
   closeRequest: (requestId: string) => `/labs/requests/${id(requestId)}/close`,
 } as const;

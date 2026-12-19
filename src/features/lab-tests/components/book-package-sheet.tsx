@@ -12,13 +12,11 @@ import { AddressField } from '@/features/make-order/components/address-field';
 import { areaOf, isLocationComplete } from '@/features/make-order/location';
 import {
   LabCheckoutStep,
-  labPayLines,
   useLabCheckout,
 } from '@/features/make-order/steps/lab-checkout';
 import { EMPTY_LOCATION, type LocationDraft } from '@/features/make-order/types';
 import { attempt } from '@/features/orders/actions';
 import { formatNaira } from '@/features/orders/utils';
-import { PaySheet } from '@/features/payment/pay-sheet';
 import * as React from 'react';
 import { ActivityIndicator, Alert, View } from 'react-native';
 
@@ -58,13 +56,11 @@ export function BookPackageSheet({
   const [stage, setStage] = React.useState<Stage>('where');
   const [location, setLocation] = React.useState<LocationDraft>(EMPTY_LOCATION);
   const [picked, setPicked] = React.useState<PackageLabOption | null>(null);
-  const [payOpen, setPayOpen] = React.useState(false);
 
   React.useEffect(() => {
     if (item) return;
     setStage('where');
     setPicked(null);
-    setPayOpen(false);
   }, [item]);
 
   const labs = usePackageLabs(stage === 'lab' && item ? item.id : null, {
@@ -87,7 +83,6 @@ export function BookPackageSheet({
   });
 
   async function pay(paymentMethodId?: string) {
-    setPayOpen(false);
     const result = await attempt("Couldn't place the booking", () =>
       checkout.submit(undefined, paymentMethodId)
     );
@@ -135,10 +130,10 @@ export function BookPackageSheet({
           />
           <ActionButton
             size="md"
-            label={checkout.busy ? 'Booking…' : 'Continue'}
-            className="flex-1"
-            disabled={checkout.busy || checkout.problems.length > 0 || !checkout.priced}
-            onPress={() => setPayOpen(true)}
+            label={checkout.busy ? 'Paying…' : checkout.pay.action}
+            className="flex-[2]"
+            disabled={checkout.busy || checkout.problems.length > 0 || !checkout.priced || checkout.pay.payment.loading}
+            onPress={() => pay(checkout.pay.payment.paymentMethodId)}
           />
         </View>
       </View>
@@ -235,16 +230,6 @@ export function BookPackageSheet({
           </View>
         ) : null}
       </Sheet>
-      <PaySheet
-        open={payOpen && Boolean(checkout.priced)}
-        onBack={() => setPayOpen(false)}
-        subtitle="Check the total, then pay to book."
-        summary={`${item?.name ?? 'Package'}${lab ? ` · ${lab.labName}` : ''}`}
-        totalKobo={checkout.priced?.pricing.totalKobo ?? null}
-        lines={labPayLines(checkout.priced?.pricing)}
-        busy={checkout.busy}
-        onPay={pay}
-      />
     </>
   );
 }

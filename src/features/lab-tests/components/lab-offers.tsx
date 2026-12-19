@@ -1,4 +1,4 @@
-import type { PriceReply, PriceRequest } from '@/api/labs';
+import { widenRequest, type PriceReply, type PriceRequest } from '@/api/labs';
 import { OfferCard } from '@/components/shared/offer-card';
 import { OfferTimeline } from '@/components/shared/offer-timeline';
 import { ActionButton } from '@/components/shared/action-button';
@@ -26,6 +26,7 @@ export function LabOffersSheet({
 }) {
   const [pickedId, setPickedId] = React.useState<string | null>(null);
   const [refreshing, setRefreshing] = React.useState(false);
+  const [widening, setWidening] = React.useState(false);
 
   React.useEffect(() => {
     setPickedId(null);
@@ -47,9 +48,30 @@ export function LabOffersSheet({
     }
   }
 
+  async function searchWider() {
+    if (!request) return;
+    setWidening(true);
+    try {
+      await widenRequest(request.id);
+    } finally {
+      setWidening(false);
+    }
+  }
+
   const timeline = request
     ? [
         { at: request.createdAt, tone: 'info', text: `Request sent to laboratories near ${request.area}.` },
+        ...(request.widenedAt
+          ? [
+              {
+                at: request.widenedAt,
+                tone: 'info',
+                text: request.widerLabs
+                  ? 'We widened the search to laboratories further away.'
+                  : 'We looked further out, but found no more laboratories.',
+              },
+            ]
+          : []),
         ...replies.map((reply) => ({
           at: reply.repliedAt,
           tone: 'good',
@@ -66,7 +88,13 @@ export function LabOffersSheet({
       divided
       snapPoints={['92%']}
       eyebrow="No payment until you choose"
-      title={replies.length ? 'Compare your laboratory offers.' : 'Waiting for laboratories.'}
+      title={
+        replies.length
+          ? 'Compare your laboratory offers.'
+          : request?.noLabsAround
+            ? 'No laboratory around you.'
+            : 'Waiting for laboratories.'
+      }
       subtitle={
         replies.length
           ? 'Pick a laboratory, then choose a time and pay.'
@@ -185,17 +213,34 @@ export function LabOffersSheet({
                 <View className="bg-muted size-12 items-center justify-center rounded-full">
                   <Icon as={Clock} className="text-muted-foreground size-6" />
                 </View>
-                <Text className="font-bold">No replies yet</Text>
-                <Text className="text-muted-foreground text-center text-[13px] leading-5">
-                  {`We sent your request to the laboratories around you. Offers show up here as they reply, until ${formatDay(request.expiresAt)}.`}
+                <Text className="font-bold">
+                  {request.noLabsAround ? 'No laboratory around you' : 'No replies yet'}
                 </Text>
+                <Text className="text-muted-foreground text-center text-[13px] leading-5">
+                  {request.noLabsAround
+                    ? `We searched near ${request.area} and wider, and no laboratory replied. Try again later or close this request.`
+                    : `We sent your request to the laboratories around you. Offers show up here as they reply, until ${formatDay(request.expiresAt)}.`}
+                </Text>
+                {request.canWiden ? (
+                  <ActionButton
+                    size="md"
+                    variant="outline"
+                    label={widening ? 'Searching…' : 'Search wider'}
+                    disabled={widening}
+                    onPress={searchWider}
+                  />
+                ) : null}
               </View>
             )}
           </View>
 
           <OfferTimeline
             entries={timeline}
-            pending={replies.length ? null : `Waiting for laboratories near ${request.area} to reply.`}
+            pending={
+              replies.length || request.noLabsAround
+                ? null
+                : `Waiting for laboratories ${request.widenedAt ? 'around' : 'near'} ${request.area} to reply.`
+            }
           />
 
           <View className="border-border gap-2 rounded-2xl border p-4">

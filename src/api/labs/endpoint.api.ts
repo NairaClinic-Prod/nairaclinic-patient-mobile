@@ -119,6 +119,11 @@ export const labsApi = {
       },
     }).then((reply) => reply.requests),
 
+  widenRequest: (id: string) =>
+    request<{ requests: RawRequest[] }>(LAB_ENDPOINTS.widenRequest(id), { body: {} }).then(
+      (reply) => reply.requests
+    ),
+
   closeRequest: (id: string) =>
     request<{ requests: RawRequest[] }>(LAB_ENDPOINTS.closeRequest(id), { body: {} }).then(
       (reply) => reply.requests

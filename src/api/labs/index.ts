@@ -220,6 +220,12 @@ export async function askLabs(input: NewPriceRequest) {
   return mapped;
 }
 
+// the search goes wider once; after that there is no laboratory around the patient
+export async function widenRequest(id: string) {
+  const rows = await labsApi.widenRequest(id);
+  queryClient.setQueryData(labKeys.requests, rows.map(toPriceRequest));
+}
+
 export async function closeRequest(id: string) {
   const rows = await labsApi.closeRequest(id);
   queryClient.setQueryData(labKeys.requests, rows.map(toPriceRequest));

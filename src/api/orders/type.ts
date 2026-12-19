@@ -140,6 +140,9 @@ export type LabBooking = {
   address: string;
   collection: 'lab_visit' | 'home';
   slotStart: string;
+  slotEnd: string;
+  // a lab visit is a walk-in: any time the branch is open until slotEnd
+  walkIn: boolean;
   items: { id: string; name: string; priceKobo: number; released: boolean }[];
   homeFeeKobo: number;
   serviceFeeKobo: number;

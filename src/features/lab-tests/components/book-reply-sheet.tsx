@@ -4,10 +4,8 @@ import { Sheet } from '@/components/shared/sheet';
 import { Text } from '@/components/ui/text';
 import {
   LabCheckoutStep,
-  labPayLines,
   useLabCheckout,
 } from '@/features/make-order/steps/lab-checkout';
-import { PaySheet } from '@/features/payment/pay-sheet';
 import { EMPTY_LOCATION } from '@/features/make-order/types';
 import { attempt } from '@/features/orders/actions';
 import * as React from 'react';
@@ -52,13 +50,7 @@ export function BookReplySheet({
     responseId: reply?.id,
   });
 
-  const [payOpen, setPayOpen] = React.useState(false);
-  React.useEffect(() => {
-    if (!reply) setPayOpen(false);
-  }, [reply]);
-
   async function pay(paymentMethodId?: string) {
-    setPayOpen(false);
     const result = await attempt("Couldn't place the booking", () =>
       checkout.submit(undefined, paymentMethodId)
     );
@@ -90,24 +82,14 @@ export function BookReplySheet({
             ) : null}
             <ActionButton
               size="md"
-              label={checkout.busy ? 'Booking…' : 'Continue'}
-              disabled={checkout.busy || checkout.problems.length > 0 || !checkout.priced}
-              onPress={() => setPayOpen(true)}
+              label={checkout.busy ? 'Paying…' : checkout.pay.action}
+              disabled={checkout.busy || checkout.problems.length > 0 || !checkout.priced || checkout.pay.payment.loading}
+              onPress={() => pay(checkout.pay.payment.paymentMethodId)}
             />
           </View>
         }>
         {reply ? <LabCheckoutStep checkout={checkout} /> : null}
       </Sheet>
-      <PaySheet
-        open={payOpen && Boolean(checkout.priced)}
-        onBack={() => setPayOpen(false)}
-        subtitle="Check the total, then pay to book."
-        summary={`${tests.length} ${tests.length === 1 ? 'test' : 'tests'}${lab ? ` · ${lab.labName}` : ''}`}
-        totalKobo={checkout.priced?.pricing.totalKobo ?? null}
-        lines={labPayLines(checkout.priced?.pricing)}
-        busy={checkout.busy}
-        onPay={pay}
-      />
     </>
   );
 }
