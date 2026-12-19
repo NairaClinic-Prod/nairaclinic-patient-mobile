@@ -187,6 +187,7 @@ export function toPriceRequest(raw: RawRequest): PriceRequest {
   return {
     id: raw.id,
     reference: raw.reference,
+    consultationId: raw.consultationId ?? null,
     tests: raw.tests,
     area: raw.area,
     collection: raw.collection,
@@ -204,6 +205,7 @@ export function toPriceRequest(raw: RawRequest): PriceRequest {
       homeFeeKobo: reply.homeFeeKobo ?? 0,
       turnaroundHours: reply.turnaroundHours,
       message: reply.message,
+      repliedAt: reply.repliedAt ?? raw.createdAt,
       note: [
         reply.turnaroundHours ? `Results in about ${reply.turnaroundHours} hours` : null,
         reply.message,

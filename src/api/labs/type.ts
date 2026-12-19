@@ -35,11 +35,13 @@ export type PriceReply = {
   homeFeeKobo: number;
   turnaroundHours: number | null;
   message: string | null;
+  repliedAt: string;
 };
 
 export type PriceRequest = {
   id: string;
   reference: string;
+  consultationId: string | null;
   tests: string[];
   area: string;
   collection: LabCollection;
@@ -364,6 +366,7 @@ export type RawPackageLab = {
 export type RawRequest = {
   id: string;
   reference: string;
+  consultationId?: string | null;
   area: string;
   collection: LabCollection;
   tests: string[];
@@ -382,5 +385,6 @@ export type RawRequest = {
     totalKobo: number;
     turnaroundHours: number | null;
     message: string | null;
+    repliedAt?: string;
   }[];
 };

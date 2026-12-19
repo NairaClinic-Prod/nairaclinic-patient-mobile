@@ -11,11 +11,10 @@ import { BookPackageSheet } from './book-package-sheet';
 import { LabPackageCard } from './lab-package-card';
 import { FlaskConical, MessageSquarePlus } from 'lucide-react-native';
 import * as React from 'react';
-import { ActivityIndicator, Alert, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { AskPriceSheet } from './ask-price-sheet';
 import { BookReplySheet } from './book-reply-sheet';
-import { Sheet } from '@/components/shared/sheet';
-import { LabOffers } from './lab-offers';
+import { LabOffersSheet } from './lab-offers';
 import { LabRequestCard, isLiveLabRequest } from './lab-request-card';
 
 export function LabTestsView() {
@@ -110,27 +109,16 @@ export function LabTestsView() {
 
       <BookPackageSheet item={chosenPackage} onClose={() => setChosenPackage(null)} />
       <AskPriceSheet open={asking} onClose={() => setAsking(false)} />
-      <Sheet
-        open={Boolean(opened)}
+      <LabOffersSheet
+        request={opened}
         onClose={() => setOpenId(null)}
-        snapPoints={['85%']}
-        eyebrow="No payment until you choose"
-        title={opened?.replies.length ? 'Compare laboratory offers' : 'Waiting for laboratories'}
-        subtitle={
-          opened?.replies.length
-            ? 'Pick a laboratory to choose a time and pay.'
-            : "Laboratories near you reply with their price. You'll get them here and on WhatsApp."
-        }>
-        {opened ? (
-          <LabOffers
-            request={opened}
-            onBook={(reply) => {
-              setOpenId(null);
-              setBooking({ reply, request: opened });
-            }}
-          />
-        ) : null}
-      </Sheet>
+        onRefresh={() => requests.refetch()}
+        onBook={(reply) => {
+          if (!opened) return;
+          setOpenId(null);
+          setBooking({ reply, request: opened });
+        }}
+      />
       <BookReplySheet
         reply={booking?.reply ?? null}
         tests={booking?.request.tests ?? []}

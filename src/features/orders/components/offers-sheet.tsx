@@ -22,10 +22,10 @@ import {
   plural,
   quoteFor,
 } from '../utils';
+import { OfferTimeline } from '@/components/shared/offer-timeline';
 import { OfferCard } from './offer-card';
 import { PaySheet, type PayLine } from '@/features/payment/pay-sheet';
 
-const RECENT = 3;
 
 const ORDER_LINE: Partial<Record<OrderStatus, (order: RequestOrder) => string>> = {
   new: (order) => `Sent to ${order.pharmacyName}. Waiting for its price.`,
@@ -44,13 +44,6 @@ const ORDER_PILL: Partial<Record<OrderStatus, { label: string; tone: PillTone }>
   accepted: { label: 'Waiting to accept', tone: 'pending' },
   preparing: { label: 'Preparing', tone: 'info' },
   ready: { label: 'Ready', tone: 'active' },
-};
-
-const DOT: Record<string, string> = {
-  info: 'bg-primary/60',
-  good: 'bg-success',
-  warn: 'bg-warning',
-  bad: 'bg-destructive',
 };
 
 const isOpen = (status: string) => OPEN_ITEM_STATUSES.includes(status);
@@ -162,49 +155,12 @@ function YourOrders({
 }
 
 function Timeline({ request }: { request: ShoppingRequest }) {
-  const [all, setAll] = React.useState(false);
-  const entries = request.timeline;
-  const shown = all ? entries : entries.slice(-RECENT);
   const open = request.status === 'open';
   const pending =
     open && request.waiting
       ? `Waiting for ${plural(request.waiting, 'pharmacy', 'pharmacies')} to reply.`
       : null;
-
-  return (
-    <View className="gap-3">
-      <View className="flex-row items-center justify-between gap-3">
-        <Text className="text-base font-extrabold">What&apos;s happening</Text>
-        {entries.length > RECENT ? (
-          <PressableScale
-            scaleTo={0.96}
-            role="button"
-            onPress={() => setAll((current) => !current)}>
-            <Text className="text-[13px] font-semibold text-primary">
-              {all ? 'Show less' : `Show all activity (${entries.length})`}
-            </Text>
-          </PressableScale>
-        ) : null}
-      </View>
-      <View className="gap-4 rounded-2xl border border-border p-4">
-        {shown.map((entry, index) => (
-          <View key={`${entry.at}-${index}`} className="flex-row gap-3">
-            <View className={cn('mt-1.5 size-2.5 rounded-full', DOT[entry.tone])} />
-            <View className="min-w-0 flex-1">
-              <Text className="text-[13px] leading-5">{entry.text}</Text>
-              <Text className="text-xs text-muted-foreground">{formatWhen(entry.at)}</Text>
-            </View>
-          </View>
-        ))}
-        {pending ? (
-          <View className="flex-row gap-3">
-            <View className="mt-1.5 size-2.5 rounded-full bg-primary" />
-            <Text className="flex-1 text-[13px] font-semibold text-primary">{pending}</Text>
-          </View>
-        ) : null}
-      </View>
-    </View>
-  );
+  return <OfferTimeline entries={request.timeline} pending={pending} />;
 }
 
 function Medicines({

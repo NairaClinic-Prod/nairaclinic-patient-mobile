@@ -3,9 +3,8 @@ import { AddButton } from '@/components/shared/add-button';
 import { ChoiceSheet } from '@/components/shared/choice-sheet';
 import { EmptyState } from '@/components/shared/empty-state';
 import { InlineSelect } from '@/components/shared/inline-select';
-import { Sheet } from '@/components/shared/sheet';
 import { closeRequest, type PriceReply, type PriceRequest } from '@/api/labs';
-import { LabOffers } from '@/features/lab-tests/components/lab-offers';
+import { LabOffersSheet } from '@/features/lab-tests/components/lab-offers';
 import { LabRequestCard, isLiveLabRequest } from '@/features/lab-tests/components/lab-request-card';
 import { BookReplySheet } from '@/features/lab-tests/components/book-reply-sheet';
 import { Text } from '@/components/ui/text';
@@ -302,19 +301,12 @@ export function OrdersView({ onAddExternal = openExternalRecord, onBookLab }: Or
         onClose={() => setClinicOpen(false)}
         onPick={onAddExternal}
       />
-      <Sheet
-        open={Boolean(labRequest)}
+      <LabOffersSheet
+        request={labRequest}
         onClose={() => setLabRequestId(null)}
-        snapPoints={['85%']}
-        eyebrow="No payment until you choose"
-        title={labRequest?.replies.length ? 'Compare laboratory offers' : 'Waiting for laboratories'}
-        subtitle={
-          labRequest?.replies.length
-            ? 'Pick a laboratory to choose a time and pay.'
-            : "Laboratories near you reply with their price. You'll get them here and on WhatsApp."
-        }>
-        {labRequest ? <LabOffers request={labRequest} onBook={bookLabReply(labRequest)} /> : null}
-      </Sheet>
+        onRefresh={() => data.refresh()}
+        onBook={(reply) => labRequest && bookLabReply(labRequest)(reply)}
+      />
       <BookReplySheet
         reply={labBooking?.reply ?? null}
         tests={labBooking?.request.tests ?? []}

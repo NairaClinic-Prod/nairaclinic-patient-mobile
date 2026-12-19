@@ -1,13 +1,16 @@
 import { openMakeOrder } from '@/features/make-order/store';
 import { ActionButton } from '@/components/shared/action-button';
-import { CalendarCheck, FileText, ShoppingBag, Trash2, Upload } from 'lucide-react-native';
+import { CalendarCheck, FileText, FlaskConical, ShoppingBag, Trash2, Upload } from 'lucide-react-native';
 import * as React from 'react';
 import { LabBookingSheet } from '@/features/orders/components/lab-bookings-section';
 import type { LabBooking } from '@/api/labs';
 import { TEST_NOTE } from '../constants';
 import type { CareTest, Encounter } from '../types';
 import { formatDateTime, ORDER_WINDOW_NOTE, withinOrderWindow } from '../utils';
-import { useBookedTests } from '../booked-tests';
+import { nameKey } from '@/features/lab-tests/components/lab-offers';
+import { useBookedTests, useRequestedTests } from '../booked-tests';
+import { showLabRequest } from '@/features/orders/ui-store';
+import { router } from 'expo-router';
 import { CareItemRow, type ItemTag } from './care-item-row';
 import { showWhyNotOrder } from './why-not-order-sheet';
 
@@ -27,7 +30,7 @@ type TestRowProps = {
 };
 
 // the one tag a test shows, with the reason behind it
-function testTag(test: CareTest, orderOpen: boolean, booked = false): ItemTag {
+function testTag(test: CareTest, orderOpen: boolean, booked = false, requested = false): ItemTag {
   if (test.status === 'resulted')
     return {
       tone: 'active',
@@ -39,6 +42,12 @@ function testTag(test: CareTest, orderOpen: boolean, booked = false): ItemTag {
       tone: 'inactive',
       label: 'Already booked',
       reason: 'This test already has a lab booking.',
+    };
+  if (requested)
+    return {
+      tone: 'info',
+      label: 'Active request',
+      reason: 'Laboratories are pricing this test. Compare their offers.',
     };
   if (!orderOpen)
     return {
@@ -60,6 +69,8 @@ export function TestRow({ test, encounter, handlers, compact = false, extra }: T
   // a test with a live or completed booking cannot be ordered again
   const booking = resulted ? undefined : booked.get(`${test.encounterId}::${test.name}`);
   const blocked = Boolean(booking);
+  const requestId = useRequestedTests().get(`${test.encounterId}::${nameKey(test.name)}`);
+  const requested = !resulted && !blocked && Boolean(requestId);
   const [shown, setShown] = React.useState<LabBooking | null>(null);
   const note = resulted
     ? 'Your uploaded report is available to view or download.'
@@ -71,7 +82,7 @@ export function TestRow({ test, encounter, handlers, compact = false, extra }: T
         compact={compact}
         badge={`Test #${test.n}`}
         title={test.name}
-        tag={testTag(test, orderOpen, blocked)}
+        tag={testTag(test, orderOpen, blocked, requested)}
         facts={[
           { label: 'Sample', value: test.sample },
           { label: 'Requested', value: formatDateTime(test.requestedIso) },
@@ -93,6 +104,15 @@ export function TestRow({ test, encounter, handlers, compact = false, extra }: T
                     label="View booking"
                     icon={CalendarCheck}
                     onPress={() => setShown(booking)}
+                  />
+                ) : requested && requestId ? (
+                  <ActionButton
+                    label="Compare offers"
+                    icon={FlaskConical}
+                    onPress={() => {
+                      router.navigate('/orders');
+                      setTimeout(() => showLabRequest(requestId), 350);
+                    }}
                   />
                 ) : (
                   <ActionButton

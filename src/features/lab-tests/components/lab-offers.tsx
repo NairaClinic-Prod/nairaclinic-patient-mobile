@@ -1,138 +1,214 @@
 import type { PriceReply, PriceRequest } from '@/api/labs';
-import { PressableScale } from '@/components/shared/pressable-scale';
-import { StatusPill } from '@/components/shared/status-pill';
+import { OfferCard } from '@/components/shared/offer-card';
+import { OfferTimeline } from '@/components/shared/offer-timeline';
+import { ActionButton } from '@/components/shared/action-button';
+import { Sheet } from '@/components/shared/sheet';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { formatDay, formatNaira } from '@/features/orders/utils';
-import { cn } from '@/lib/utils';
-import { Check, ChevronRight, Clock, FlaskConical, House, MapPin, X } from 'lucide-react-native';
+import { Clock, FlaskConical, House, RefreshCw } from 'lucide-react-native';
+import * as React from 'react';
 import { View } from 'react-native';
 
-const nameKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+export const nameKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
-// the replies to one lab price request, compared like pharmacy offers; tapping one books it
-export function LabOffers({
+// the replies to one lab price request, compared like pharmacy offers; Continue books the ticked laboratory
+export function LabOffersSheet({
   request,
+  onClose,
   onBook,
+  onRefresh,
 }: {
-  request: PriceRequest;
+  request: PriceRequest | null;
+  onClose: () => void;
   onBook: (reply: PriceReply) => void;
+  onRefresh?: () => Promise<unknown>;
 }) {
-  const home = request.collection === 'home';
+  const [pickedId, setPickedId] = React.useState<string | null>(null);
+  const [refreshing, setRefreshing] = React.useState(false);
+
+  React.useEffect(() => {
+    setPickedId(null);
+  }, [request?.id]);
+
+  const replies = request?.replies ?? [];
+  const home = request?.collection === 'home';
+  const feeOf = (reply: PriceReply) => (home && reply.homeCollection ? reply.homeFeeKobo : 0);
+  const picked = replies.find((reply) => reply.id === pickedId) ?? null;
   const lowest =
-    request.replies.length > 1
-      ? request.replies.reduce((a, b) => (b.totalKobo < a.totalKobo ? b : a)).id
-      : null;
+    replies.length > 1 ? replies.reduce((a, b) => (b.totalKobo < a.totalKobo ? b : a)).id : null;
+
+  async function refresh() {
+    setRefreshing(true);
+    try {
+      await onRefresh?.();
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
+  const timeline = request
+    ? [
+        { at: request.createdAt, tone: 'info', text: `Request sent to laboratories near ${request.area}.` },
+        ...replies.map((reply) => ({
+          at: reply.repliedAt,
+          tone: 'good',
+          text: `${reply.labName} replied with a price.`,
+        })),
+      ].sort((a, b) => a.at.localeCompare(b.at))
+    : [];
+
   return (
-    <View className="gap-4">
-      <View className="border-primary/15 bg-secondary/40 flex-row items-center gap-3.5 rounded-2xl border p-4">
-        <View className="bg-secondary size-11 items-center justify-center rounded-xl">
-          <Icon as={home ? House : FlaskConical} className="text-primary size-5" />
-        </View>
-        <View className="min-w-0 flex-1">
-          <Text className="text-muted-foreground text-xs">
-            {home ? 'Sample collected at home' : 'You visit the laboratory'}
-          </Text>
-          <Text className="text-[15px] font-bold" numberOfLines={1}>
-            {request.tests.join(', ')}
-          </Text>
-          <Text className="text-muted-foreground text-xs">{`${request.reference} · ${request.area}`}</Text>
-        </View>
-      </View>
-      {request.replies.length ? (
-        request.replies.map((reply) => {
-          const rows = request.tests.map((name) => {
-            const line = reply.lines.find(
-              (l) => nameKey(l.name) === nameKey(name) || nameKey(l.testName ?? '') === nameKey(name)
-            );
-            return { name, priceKobo: line ? Number(line.priceKobo) : null };
-          });
-          const has = rows.filter((row) => row.priceKobo !== null).length;
-          const fee = home && reply.homeCollection ? reply.homeFeeKobo : 0;
-          return (
-            <PressableScale
-              key={reply.id}
-              scaleTo={0.985}
-              role="button"
-              accessibilityLabel={`Book ${reply.labName}`}
-              onPress={() => onBook(reply)}
-              className="border-border bg-card gap-3 rounded-2xl border-2 p-4">
-              <View className="flex-row items-start justify-between gap-3">
-                <View className="min-w-0 flex-1 gap-2">
-                  <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
-                    <Text className="text-[15px] font-bold">{reply.labName}</Text>
-                    {reply.branchName ? (
-                      <View className="border-border rounded-full border px-2 py-0.5">
-                        <Text className="text-muted-foreground text-[11px] font-medium">{`${reply.branchName} branch`}</Text>
-                      </View>
-                    ) : null}
-                  </View>
-                  {reply.address ? (
-                    <View className="flex-row items-center gap-1">
-                      <Icon as={MapPin} className="text-muted-foreground size-3" />
-                      <Text className="text-muted-foreground flex-1 text-xs" numberOfLines={1}>
-                        {reply.address}
-                      </Text>
-                    </View>
-                  ) : null}
-                  <View className="flex-row flex-wrap items-center gap-1.5">
-                    {reply.id === lowest ? <StatusPill tone="active">Lowest price</StatusPill> : null}
-                    <StatusPill tone={has === rows.length ? 'active' : 'pending'}>
-                      {has === rows.length ? 'Has everything' : `Has ${has} of ${rows.length}`}
-                    </StatusPill>
-                  </View>
-                  {reply.note ? <Text className="text-muted-foreground text-xs">{reply.note}</Text> : null}
-                </View>
-                <Icon as={ChevronRight} className="text-muted-foreground mt-0.5 size-5" />
+    <Sheet
+      open={Boolean(request)}
+      onClose={onClose}
+      showClose
+      divided
+      snapPoints={['92%']}
+      eyebrow="No payment until you choose"
+      title={replies.length ? 'Compare your laboratory offers.' : 'Waiting for laboratories.'}
+      subtitle={
+        replies.length
+          ? 'Pick a laboratory, then choose a time and pay.'
+          : "Laboratories near you reply with their price. You'll get them here and on WhatsApp."
+      }
+      footer={
+        request ? (
+          <View className="gap-3">
+            {picked ? (
+              <View className="flex-row items-center justify-between gap-3">
+                <Text className="text-muted-foreground text-xs">{picked.labName}</Text>
+                <Text className="text-lg font-extrabold">
+                  {formatNaira(picked.totalKobo + feeOf(picked))}
+                </Text>
               </View>
-              <View className="gap-1.5">
-                {rows.map((row, index) => (
-                  <View key={`${row.name}-${index}`} className="flex-row items-center justify-between gap-3">
-                    <View className="min-w-0 flex-1 flex-row items-center gap-2">
-                      <Icon
-                        as={row.priceKobo !== null ? Check : X}
-                        className={cn('size-4', row.priceKobo !== null ? 'text-success' : 'text-muted-foreground')}
-                      />
-                      <Text numberOfLines={1} className={cn('flex-1 text-[13px]', row.priceKobo === null && 'text-muted-foreground')}>
-                        {row.name}
-                      </Text>
-                    </View>
-                    <Text className="text-muted-foreground text-[13px]">
-                      {row.priceKobo !== null ? formatNaira(row.priceKobo) : 'Not offered'}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-              <View className="border-border flex-row items-end justify-between gap-4 border-t pt-3">
-                {fee ? (
-                  <View className="gap-0.5">
-                    <Text className="text-muted-foreground text-[13px]">Home collection fee</Text>
-                    <Text className="text-primary text-lg font-bold">{formatNaira(fee)}</Text>
-                  </View>
-                ) : (
-                  <View />
-                )}
-                <View className="items-end gap-0.5">
-                  <Text className="text-muted-foreground text-[13px]">
-                    {has < rows.length ? 'Total for what it has' : 'Total'}
-                  </Text>
-                  <Text className="text-[28px] font-extrabold tracking-tight">{formatNaira(reply.totalKobo + fee)}</Text>
-                </View>
-              </View>
-            </PressableScale>
-          );
-        })
-      ) : (
-        <View className="border-border items-center gap-3 rounded-2xl border border-dashed px-6 py-10">
-          <View className="bg-muted size-12 items-center justify-center rounded-full">
-            <Icon as={Clock} className="text-muted-foreground size-6" />
+            ) : (
+              <Text className="text-muted-foreground text-xs leading-4.5">
+                {replies.length
+                  ? 'Tick a laboratory to continue.'
+                  : `Replies until ${formatDay(request.expiresAt)}. You’ll also get a notification.`}
+              </Text>
+            )}
+            <View className="flex-row gap-2">
+              <ActionButton
+                size="md"
+                variant="outline"
+                icon={RefreshCw}
+                label={refreshing ? 'Refreshing…' : 'Refresh offers'}
+                className="flex-1"
+                disabled={refreshing}
+                onPress={refresh}
+              />
+              {replies.length ? (
+                <ActionButton
+                  size="md"
+                  label="Continue"
+                  className="flex-1"
+                  disabled={!picked}
+                  onPress={() => picked && onBook(picked)}
+                />
+              ) : null}
+            </View>
           </View>
-          <Text className="font-bold">No replies yet</Text>
-          <Text className="text-muted-foreground text-center text-[13px] leading-5">
-            {`We sent your request to the laboratories around you. Offers show up here as they reply, until ${formatDay(request.expiresAt)}.`}
-          </Text>
+        ) : undefined
+      }>
+      {request ? (
+        <View className="gap-5">
+          <View className="border-primary/15 bg-secondary/40 flex-row items-center gap-3.5 rounded-2xl border p-4">
+            <View className="bg-secondary size-11 items-center justify-center rounded-xl">
+              <Icon as={home ? House : FlaskConical} className="text-primary size-5" />
+            </View>
+            <View className="min-w-0 flex-1">
+              <Text className="text-muted-foreground text-xs">
+                {home ? 'Sample collected at home' : 'You visit the laboratory'}
+              </Text>
+              <Text className="text-[15px] font-bold" numberOfLines={1}>
+                {request.area}
+              </Text>
+              <Text className="text-muted-foreground text-xs">{request.reference}</Text>
+            </View>
+          </View>
+
+          <View className="gap-3">
+            <Text className="text-base font-extrabold">
+              {replies.length ? 'Laboratories that replied' : 'Laboratories near you'}
+            </Text>
+            {replies.length ? (
+              replies.map((reply) => {
+                const rows = request.tests.map((name) => {
+                  const line = reply.lines.find(
+                    (l) => nameKey(l.name) === nameKey(name) || nameKey(l.testName ?? '') === nameKey(name)
+                  );
+                  return {
+                    id: name,
+                    name,
+                    priceText: line ? formatNaira(Number(line.priceKobo)) : null,
+                    missingText: 'Not offered',
+                  };
+                });
+                const fee = feeOf(reply);
+                return (
+                  <OfferCard
+                    key={reply.id}
+                    variant="test"
+                    heading={
+                      <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
+                        <Text className="text-[15px] font-bold">{reply.labName}</Text>
+                        {reply.branchName ? (
+                          <View className="border-border rounded-full border px-2 py-0.5">
+                            <Text className="text-muted-foreground text-[11px] font-medium">{`${reply.branchName} branch`}</Text>
+                          </View>
+                        ) : null}
+                      </View>
+                    }
+                    address={reply.address}
+                    lowest={reply.id === lowest}
+                    hasCount={rows.filter((row) => row.priceText !== null).length}
+                    wantedCount={rows.length}
+                    extraTags={[
+                      ...(reply.turnaroundHours ? [`Results in about ${reply.turnaroundHours} hours`] : []),
+                      ...(reply.message ? [reply.message] : []),
+                    ]}
+                    rows={rows}
+                    picked={reply.id === pickedId}
+                    onSelect={() => setPickedId(reply.id === pickedId ? null : reply.id)}
+                    fees={{
+                      totalKobo: reply.totalKobo + fee,
+                      totalLabel: 'Total for what it has',
+                      feeNote: fee ? `Includes ${formatNaira(fee)} home collection` : null,
+                    }}
+                  />
+                );
+              })
+            ) : (
+              <View className="border-border items-center gap-3 rounded-2xl border border-dashed px-6 py-10">
+                <View className="bg-muted size-12 items-center justify-center rounded-full">
+                  <Icon as={Clock} className="text-muted-foreground size-6" />
+                </View>
+                <Text className="font-bold">No replies yet</Text>
+                <Text className="text-muted-foreground text-center text-[13px] leading-5">
+                  {`We sent your request to the laboratories around you. Offers show up here as they reply, until ${formatDay(request.expiresAt)}.`}
+                </Text>
+              </View>
+            )}
+          </View>
+
+          <OfferTimeline
+            entries={timeline}
+            pending={replies.length ? null : `Waiting for laboratories near ${request.area} to reply.`}
+          />
+
+          <View className="border-border gap-2 rounded-2xl border p-4">
+            <Text className="text-base font-extrabold">{`Your tests (${request.tests.length})`}</Text>
+            {request.tests.map((name) => (
+              <View key={name} className="flex-row items-center gap-2">
+                <Icon as={FlaskConical} className="text-muted-foreground size-4" />
+                <Text className="flex-1 text-[13px]">{name}</Text>
+              </View>
+            ))}
+          </View>
         </View>
-      )}
-    </View>
+      ) : null}
+    </Sheet>
   );
 }
