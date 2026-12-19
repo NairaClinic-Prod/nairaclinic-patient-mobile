@@ -11,15 +11,12 @@ import {
   type ResultDelivery,
 } from '@/api/labs';
 import { Choosable } from '@/components/shared/choosable';
-import { PressableScale } from '@/components/shared/pressable-scale';
 import { TextField } from '@/components/shared/text-field';
 import { Text } from '@/components/ui/text';
 import { ScheduleSteps } from '@/features/booking/components/schedule-steps';
 import type { DayOfSlots } from '@/features/booking/types';
 import { formatNaira } from '@/features/orders/utils';
 import { validatePhone } from '@/lib/validation';
-import { cn } from '@/lib/utils';
-import * as Haptics from 'expo-haptics';
 import * as React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import type { LocationDraft } from '../types';
@@ -104,7 +101,13 @@ export function useLabCheckout({
     setDeliveryAddress('');
     setStarted(null);
     const guess = location.lga || location.city;
-    setArea(lab?.homeAreas.find((entry) => entry.toLowerCase() === guess.toLowerCase()) ?? '');
+    // the place comes from the previous step; the area is the lab's own when theirs isn't listed
+    const listed = lab?.homeAreas ?? [];
+    setArea(
+      listed.length
+        ? (listed.find((entry) => entry.toLowerCase() === guess.toLowerCase()) ?? listed[0])
+        : guess || lab?.branchName || ''
+    );
     // Only a different laboratory restarts the step.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [labId]);
@@ -250,43 +253,6 @@ function Block({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-function Chip({
-  label,
-  selected,
-  disabled,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  disabled?: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <PressableScale
-      scaleTo={0.95}
-      role="radio"
-      disabled={disabled}
-      accessibilityState={{ checked: selected, disabled: Boolean(disabled) }}
-      onPress={() => {
-        Haptics.selectionAsync();
-        onPress();
-      }}
-      className={cn(
-        'rounded-full border px-4 py-2.5',
-        selected ? 'border-primary bg-primary' : 'border-border bg-card',
-        disabled && 'opacity-40'
-      )}>
-      <Text
-        className={cn(
-          'text-[13px] font-semibold',
-          selected ? 'text-primary-foreground' : 'text-foreground'
-        )}>
-        {label}
-      </Text>
-    </PressableScale>
-  );
-}
-
 export function LabCheckoutStep({ checkout }: { checkout: LabCheckout }) {
   const { priced, lab, collection, resultDelivery } = checkout;
   if (!lab) return null;
@@ -313,7 +279,6 @@ export function LabCheckoutStep({ checkout }: { checkout: LabCheckout }) {
     );
   }
 
-  const homeBlocked = !priced.allowedCollectionOptions.includes('home');
   const reprice = Boolean(priced) && checkout.quote.isFetching;
 
   // The same date and time steps as a consultation booking: each answered step folds to a line.
@@ -342,38 +307,6 @@ export function LabCheckoutStep({ checkout }: { checkout: LabCheckout }) {
         ))}
       </View>
 
-      {priced.allowedCollectionOptions.length > 1 || homeBlocked ? (
-        <Block title="Where should we take your sample?">
-          <View className="gap-2.5">
-            {lab.labVisits ? (
-              <Choosable
-                selected={collection === 'lab_visit'}
-                loading={reprice}
-                label="At the lab"
-                onPress={() => checkout.setCollection('lab_visit')}>
-                <Text className="text-[14px] font-bold">At the lab</Text>
-                <Text className="text-xs text-muted-foreground">You visit the facility</Text>
-              </Choosable>
-            ) : null}
-            {lab.homeCollection ? (
-              <Choosable
-                selected={collection === 'home'}
-                disabled={homeBlocked}
-                loading={reprice}
-                label="At home"
-                onPress={() => checkout.setCollection('home')}>
-                <Text className="text-[14px] font-bold">At home</Text>
-                <Text className="text-xs text-muted-foreground">
-                  {homeBlocked
-                    ? `Not possible: ${priced.blockingTests.map((test) => test.name).join(', ')} must be done at the lab.`
-                    : `A collector visits you · ${formatNaira(priced.fees.homeCollectionKobo)}`}
-                </Text>
-              </Choosable>
-            ) : null}
-          </View>
-        </Block>
-      ) : null}
-
       <ScheduleSteps
         days={labDays}
         caption={collection === 'home' ? 'Showing arrival windows' : 'Showing appointment times'}
@@ -388,30 +321,6 @@ export function LabCheckoutStep({ checkout }: { checkout: LabCheckout }) {
         <Text className="text-[13px] leading-5 text-muted-foreground">
           No times are open on this day. Try another day.
         </Text>
-      ) : null}
-
-      {collection === 'home' ? (
-        <Block title="Collection address">
-          <TextField
-            sheet
-            label="Street address"
-            value={checkout.address}
-            onChangeText={checkout.setAddress}
-            autoCapitalize="words"
-          />
-          {lab.homeAreas.length ? (
-            <View className="flex-row flex-wrap gap-2">
-              {lab.homeAreas.map((entry) => (
-                <Chip
-                  key={entry}
-                  label={entry}
-                  selected={checkout.area === entry}
-                  onPress={() => checkout.setArea(entry)}
-                />
-              ))}
-            </View>
-          ) : null}
-        </Block>
       ) : null}
 
       <Block title="How do you want your results?">
