@@ -196,15 +196,19 @@ export function OfferCard({
                   <View className="min-w-0 flex-1 flex-row items-center gap-2">
                     <Icon
                       as={row.priceText !== null ? Check : X}
-                      className={cn('size-4', row.priceText !== null ? 'text-success' : 'text-muted-foreground')}
+                      className={cn('size-4', row.priceText !== null ? 'text-success' : waiting ? 'text-muted-foreground' : 'text-warning')}
                     />
                     <Text
                       numberOfLines={1}
-                      className={cn('flex-1 text-[13px]', row.priceText === null && 'text-muted-foreground')}>
+                      className={cn('flex-1 text-[13px]', row.priceText === null && (waiting ? 'text-muted-foreground' : 'text-warning'))}>
                       {row.name}
                     </Text>
                   </View>
-                  <Text className="text-muted-foreground text-[13px]">
+                  <Text
+                    className={cn(
+                      'text-[13px]',
+                      row.priceText === null && !waiting ? 'text-warning font-medium' : 'text-muted-foreground'
+                    )}>
                     {row.priceText ?? (waiting ? 'Waiting for price' : (row.missingText ?? 'Not available'))}
                   </Text>
                 </View>
