@@ -10,7 +10,7 @@ export const VIEW_STATUSES: Record<OrderView, readonly OrderStatus[]> = {
 
 export const VIEWS: { value: OrderView; label: string }[] = [
   { value: 'requests', label: 'Active Request' },
-  { value: 'closed', label: 'Closed' },
+  { value: 'closed', label: 'Closed/Expired' },
   { value: 'active', label: 'Active orders' },
   { value: 'history', label: 'Order history' },
 ];
@@ -21,7 +21,7 @@ export const EMPTY: Record<OrderView, { title: string; description: string }> = 
     description: 'Use an existing prescription or add one while making your order.',
   },
   closed: {
-    title: 'Nothing closed',
+    title: 'Nothing closed or expired',
     description:
       'Requests that were declined, cancelled or got no pharmacy reply in time show up here.',
   },

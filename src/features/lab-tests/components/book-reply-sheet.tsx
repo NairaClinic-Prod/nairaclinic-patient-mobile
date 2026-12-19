@@ -28,6 +28,8 @@ const optionOf = (reply: PriceReply, tests: string[]): LabOption => {
     matched: tests.map((requested) => ({ requested, priceKobo: null, testId: null })),
     matchedCount: tests.length,
     subtotalKobo: reply.totalKobo,
+    discountPercent: 0,
+    serviceFeeKobo: 0,
   };
 };
 

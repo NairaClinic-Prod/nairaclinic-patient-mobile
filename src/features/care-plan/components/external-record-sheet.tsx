@@ -34,6 +34,7 @@ import {
   Trash2,
   TriangleAlert,
   Upload,
+  X,
 } from 'lucide-react-native';
 import * as React from 'react';
 import { ActivityIndicator, Image, View } from 'react-native';
@@ -88,6 +89,84 @@ function Check1({
       <CheckBox checked={checked} />
       <Text className="flex-1 text-[13px] leading-5">{children}</Text>
     </PressableScale>
+  );
+}
+
+// One box for every medicine: type a name, then Enter or a comma adds it as a chip.
+function MedicineNamesInput({
+  names,
+  onChange,
+}: {
+  names: string[];
+  onChange: (names: string[]) => void;
+}) {
+  const [draft, setDraft] = React.useState('');
+  const filled = names.filter((name) => name.trim());
+  const commit = (raw: string) => {
+    const parts = raw
+      .split(/[,\n]/)
+      .map((part) => part.trim())
+      .filter(Boolean);
+    if (!parts.length) return false;
+    const next = [...filled];
+    for (const part of parts) {
+      if (!next.some((name) => name.toLowerCase() === part.toLowerCase())) next.push(part);
+    }
+    onChange(next);
+    return true;
+  };
+  return (
+    <View className="gap-2.5 rounded-2xl bg-muted p-3.5">
+      <Text className="text-[14px] font-bold">Medicines</Text>
+      {filled.length ? (
+        <View className="flex-row flex-wrap gap-2">
+          {filled.map((name, index) => (
+            <View
+              key={`${name.toLowerCase()}-${index}`}
+              className="flex-row items-center gap-1.5 rounded-full bg-secondary py-1.5 pr-2 pl-3.5">
+              <Text className="max-w-[200px] text-[13px] font-semibold" numberOfLines={1}>
+                {name}
+              </Text>
+              <PressableScale
+                role="button"
+                accessibilityLabel={`Remove ${name}`}
+                onPress={() => onChange(filled.filter((_, i) => i !== index))}
+                className="size-5 items-center justify-center rounded-full bg-muted-foreground/15">
+                <Icon as={X} className="size-3.5 text-muted-foreground" />
+              </PressableScale>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      <TextField
+        sheet
+        label="Medicine name"
+        required
+        placeholder="Type a medicine name, then Enter or comma"
+        value={draft}
+        onChangeText={(value) => {
+          if (value.includes(',')) {
+            const pieces = value.split(',');
+            const rest = pieces.pop() ?? '';
+            if (commit(pieces.join(','))) setDraft(rest);
+            else setDraft(rest);
+          } else {
+            setDraft(value);
+          }
+        }}
+        onSubmitEditing={() => {
+          if (commit(draft)) setDraft('');
+        }}
+        onBlur={() => {
+          if (commit(draft)) setDraft('');
+        }}
+        returnKeyType="done"
+        blurOnSubmit={false}
+      />
+      <Text className="text-xs text-muted-foreground">
+        Type a medicine name, then press Enter or type a comma to add it.
+      </Text>
+    </View>
   );
 }
 
@@ -197,9 +276,12 @@ export function ExternalRecordSheet() {
     if (file) await read(file, append);
   }
 
-  const setMed = (index: number, patch: Partial<(typeof form.medicines)[number]>) =>
+  const setMedicineNames = (names: string[]) =>
     patchExternal({
-      medicines: form.medicines.map((row, i) => (i === index ? { ...row, ...patch } : row)),
+      medicines: names.map((name, i) => ({
+        ...(form.medicines[i] ?? blankMedicine()),
+        name,
+      })),
     });
   const setTest = (index: number, patch: Partial<(typeof form.tests)[number]>) =>
     patchExternal({
@@ -219,7 +301,9 @@ export function ExternalRecordSheet() {
 
   const extracted = form.method === 'upload';
   const openIndex = Math.min(picked ?? rows.length - 1, rows.length - 1);
-  const openNameFilled = Boolean(rows[openIndex]?.name.trim());
+  const openNameFilled = isTest
+    ? Boolean(rows[openIndex]?.name.trim())
+    : rows.some((row) => row.name.trim());
   const valid =
     rows.length > 0 &&
     rows.every((row) => row.name.trim()) &&
@@ -507,185 +591,121 @@ export function ExternalRecordSheet() {
             }
           />
 
-          {rows.map((row, index) => {
-            const folded = index !== openIndex;
-            const label = row.name || `${isTest ? 'Test' : 'Medicine'} ${index + 1}`;
-            const note = row.scan;
-            if (folded) {
-              return (
-                <View key={index} className="gap-2.5 rounded-2xl bg-muted p-3.5">
-                  <Text className="text-[14px] font-bold" numberOfLines={2}>
-                    {label}
-                  </Text>
-                  <Warn note={note} />
-                  <View className="flex-row gap-2">
-                    <ActionButton
-                      label="Edit"
-                      icon={Pencil}
-                      variant="outline"
-                      onPress={() => setPicked(index)}
-                    />
-                    {rows.length > 1 ? (
+          {isTest ? (
+            rows.map((row, index) => {
+              const folded = index !== openIndex;
+              const label = row.name || `Test ${index + 1}`;
+              const note = row.scan;
+              if (folded) {
+                return (
+                  <View key={index} className="gap-2.5 rounded-2xl bg-muted p-3.5">
+                    <Text className="text-[14px] font-bold" numberOfLines={2}>
+                      {label}
+                    </Text>
+                    <Warn note={note} />
+                    <View className="flex-row gap-2">
                       <ActionButton
-                        label="Remove"
-                        icon={Trash2}
-                        variant="danger"
-                        onPress={() => removeRow(index)}
+                        label="Edit"
+                        icon={Pencil}
+                        variant="outline"
+                        onPress={() => setPicked(index)}
                       />
-                    ) : null}
+                      {rows.length > 1 ? (
+                        <ActionButton
+                          label="Remove"
+                          icon={Trash2}
+                          variant="danger"
+                          onPress={() => removeRow(index)}
+                        />
+                      ) : null}
+                    </View>
                   </View>
+                );
+              }
+              return (
+                <View key={index} className="gap-3 rounded-2xl bg-muted p-3.5">
+                  <Text className="text-[14px] font-bold">{`Test ${index + 1}`}</Text>
+                  <Warn note={note} />
+                  <TextField
+                    sheet
+                    label="Test name"
+                    required
+                    value={form.tests[index]!.name}
+                    onChangeText={(name) => setTest(index, { name })}
+                    hint={
+                      extracted && !form.extracting && !form.tests[index]!.name.trim()
+                        ? 'Empty. Please check.'
+                        : undefined
+                    }
+                  />
+                  <Text className="text-xs font-semibold text-muted-foreground">Sample type</Text>
+                  <View className="flex-row gap-2">
+                    {SAMPLE_TYPES.map((type) => {
+                      const selected = form.tests[index]!.sample === type;
+                      return (
+                        <PressableScale
+                          key={type}
+                          role="button"
+                          accessibilityState={{ selected }}
+                          onPress={() => setTest(index, { sample: type })}
+                          className={cn(
+                            'h-10 items-center justify-center rounded-full border px-4',
+                            selected ? 'border-primary bg-secondary' : 'border-border bg-card'
+                          )}>
+                          <Text
+                            className={cn(
+                              'text-[13px] font-semibold',
+                              selected ? 'text-primary' : 'text-muted-foreground'
+                            )}>
+                            {type}
+                          </Text>
+                        </PressableScale>
+                      );
+                    })}
+                  </View>
+                  {rows.length > 1 ? (
+                    <ActionButton
+                      label="Remove"
+                      icon={Trash2}
+                      variant="danger"
+                      className="self-start"
+                      onPress={() => removeRow(index)}
+                    />
+                  ) : null}
                 </View>
               );
-            }
-            return (
-              <View key={index} className="gap-3 rounded-2xl bg-muted p-3.5">
-                <Text className="text-[14px] font-bold">{`${isTest ? 'Test' : 'Medicine'} ${index + 1}`}</Text>
-                <Warn note={note} />
-                {isTest ? (
-                  <>
-                    <TextField
-                      sheet
-                      label="Test name"
-                      required
-                      value={form.tests[index]!.name}
-                      onChangeText={(name) => setTest(index, { name })}
-                      hint={
-                        extracted && !form.extracting && !form.tests[index]!.name.trim()
-                          ? 'Empty. Please check.'
-                          : undefined
-                      }
-                    />
-                    <Text className="text-xs font-semibold text-muted-foreground">Sample type</Text>
-                    <View className="flex-row gap-2">
-                      {SAMPLE_TYPES.map((type) => {
-                        const selected = form.tests[index]!.sample === type;
-                        return (
-                          <PressableScale
-                            key={type}
-                            role="button"
-                            accessibilityState={{ selected }}
-                            onPress={() => setTest(index, { sample: type })}
-                            className={cn(
-                              'h-10 items-center justify-center rounded-full border px-4',
-                              selected ? 'border-primary bg-secondary' : 'border-border bg-card'
-                            )}>
-                            <Text
-                              className={cn(
-                                'text-[13px] font-semibold',
-                                selected ? 'text-primary' : 'text-muted-foreground'
-                              )}>
-                              {type}
-                            </Text>
-                          </PressableScale>
-                        );
-                      })}
-                    </View>
-                  </>
-                ) : (
-                  <>
-                    <TextField
-                      sheet
-                      label="Medicine name & strength"
-                      required
-                      placeholder="Copy the medicine and strength as written"
-                      value={form.medicines[index]!.name}
-                      onChangeText={(name) => setMed(index, { name })}
-                      hint={
-                        extracted && !form.extracting && !form.medicines[index]!.name.trim()
-                          ? 'Empty. Please check.'
-                          : undefined
-                      }
-                    />
-                    <TextField
-                      sheet
-                      label="Dose"
-                      placeholder="As written on your prescription"
-                      value={form.medicines[index]!.dose}
-                      onChangeText={(dose) => setMed(index, { dose })}
-                      hint={
-                        extracted && !form.extracting && !form.medicines[index]!.dose.trim()
-                          ? 'Empty. Please check.'
-                          : undefined
-                      }
-                    />
-                    <TextField
-                      sheet
-                      label="How often"
-                      placeholder="As written on your prescription"
-                      value={form.medicines[index]!.frequency}
-                      onChangeText={(frequency) => setMed(index, { frequency })}
-                      hint={
-                        extracted && !form.extracting && !form.medicines[index]!.frequency.trim()
-                          ? 'Empty. Please check.'
-                          : undefined
-                      }
-                    />
-                    <TextField
-                      sheet
-                      label="Route, e.g. IV, IM, oral (optional)"
-                      placeholder="As prescribed"
-                      value={form.medicines[index]!.route}
-                      onChangeText={(route) =>
-                        setMed(index, { route: route.replace(/[^\p{L}\s/-]/gu, '') })
-                      }
-                    />
-                    <TextField
-                      sheet
-                      label="Duration in days"
-                      keyboardType="number-pad"
-                      maxLength={3}
-                      value={
-                        form.medicines[index]!.durationDays
-                          ? String(form.medicines[index]!.durationDays)
-                          : ''
-                      }
-                      onChangeText={(text) => {
-                        const days = Number(text.replace(/\D/g, ''));
-                        setMed(index, { durationDays: days ? Math.min(365, days) : null });
-                      }}
-                      hint={
-                        extracted && !form.extracting && !form.medicines[index]!.durationDays
-                          ? 'Empty. Please check.'
-                          : undefined
-                      }
-                    />
-                  </>
-                )}
-                {rows.length > 1 ? (
-                  <ActionButton
-                    label="Remove"
-                    icon={Trash2}
-                    variant="danger"
-                    className="self-start"
-                    onPress={() => removeRow(index)}
-                  />
-                ) : null}
-              </View>
-            );
-          })}
-
-          <View className="flex-row flex-wrap items-center gap-2">
-            <ActionButton
-              label={
-                extracted ? `Upload another ${what}` : `Add another ${isTest ? 'test' : 'medicine'}`
-              }
-              icon={extracted ? Upload : Plus}
-              variant="outline"
-              disabled={form.extracting || !openNameFilled}
-              onPress={() => (extracted ? choose('files', true) : addBlank())}
+            })
+          ) : (
+            <MedicineNamesInput
+              names={form.medicines.map((med) => med.name)}
+              onChange={setMedicineNames}
             />
-            {extracted ? (
+          )}
+
+          {isTest || extracted ? (
+            <View className="flex-row flex-wrap items-center gap-2">
               <ActionButton
-                label="or type one in"
-                variant="ghost"
-                disabled={!openNameFilled}
-                onPress={addBlank}
+                label={
+                  extracted ? `Upload another ${what}` : 'Add another test'
+                }
+                icon={extracted ? Upload : Plus}
+                variant="outline"
+                disabled={form.extracting || (isTest && !openNameFilled)}
+                onPress={() => (extracted ? choose('files', true) : addBlank())}
               />
-            ) : null}
-          </View>
-          {!openNameFilled && !form.extracting ? (
+              {extracted && isTest ? (
+                <ActionButton
+                  label="or type one in"
+                  variant="ghost"
+                  disabled={!openNameFilled}
+                  onPress={addBlank}
+                />
+              ) : null}
+            </View>
+          ) : null}
+          {isTest && !openNameFilled && !form.extracting ? (
             <Text className="text-xs text-muted-foreground">
-              {`Fill in this ${isTest ? 'test' : 'medicine'} name first to add another.`}
+              {'Fill in this test name first to add another.'}
             </Text>
           ) : null}
 

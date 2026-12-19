@@ -44,7 +44,15 @@ export function toLabOption(raw: RawSearchResult): LabOption {
     matched,
     matchedCount: found.length,
     subtotalKobo: found.reduce((sum, test) => sum + test.priceKobo, 0),
+    discountPercent: raw.discountPercent ?? 0,
+    serviceFeeKobo: raw.serviceFeeKobo ?? 0,
   };
+}
+
+// a lab's total worked out the way checkout does: discount off the tests only, then fees and the service fee
+export function labCardTotal(testsKobo: number, feeKobo: number, discountPercent: number, serviceFeeKobo: number) {
+  const discountKobo = testsKobo > 0 ? Math.min(Math.round((testsKobo * Math.min(Math.max(discountPercent, 0), 100)) / 100), testsKobo) : 0;
+  return { discountKobo, totalKobo: testsKobo - discountKobo + feeKobo + serviceFeeKobo };
 }
 
 export function toBooking(raw: RawBooking): LabBooking {
@@ -182,6 +190,8 @@ export function toPackageLabOption(raw: RawPackageLab): PackageLabOption {
     inArea: raw.inArea,
     distanceKm: raw.distanceKm,
     turnaroundHours: raw.turnaroundHours,
+    discountPercent: raw.discountPercent ?? 0,
+    serviceFeeKobo: raw.serviceFeeKobo ?? 0,
   };
 }
 

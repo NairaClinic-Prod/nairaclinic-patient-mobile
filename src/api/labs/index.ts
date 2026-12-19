@@ -28,6 +28,7 @@ export * from './type';
 export { labsApi } from './endpoint.api';
 export { LAB_ENDPOINTS } from './endpoints';
 export {
+  labCardTotal,
   toBooking,
   toBranchDetail,
   toLabOption,

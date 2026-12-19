@@ -38,14 +38,14 @@ export const labsApi = {
     collection: LabCollection;
     point?: LabPoint | null;
   }) =>
-    request<{ labs: RawSearchResult[] }>(
+    request<{ labs: RawSearchResult[]; serviceFeeKobo?: number }>(
       `${LAB_ENDPOINTS.search}${query({
         tests: input.tests.join('|'),
         area: input.area,
         collection: input.collection,
         ...point(input.point),
       })}`
-    ).then((reply) => reply.labs),
+    ).then((reply) => reply.labs.map((lab) => ({ ...lab, serviceFeeKobo: reply.serviceFeeKobo ?? 0 }))),
 
   // The checkout's options and totals always come from the server.
   quote: (input: LabQuoteInput) =>
@@ -70,9 +70,9 @@ export const labsApi = {
     id: string,
     input: { area?: string; collection?: LabCollection; point?: LabPoint | null }
   ) =>
-    request<{ labs: RawPackageLab[] }>(
+    request<{ labs: RawPackageLab[]; serviceFeeKobo?: number }>(
       `${LAB_ENDPOINTS.packageLabs(id)}${query({ area: input.area, collection: input.collection, ...point(input.point) })}`
-    ).then((reply) => reply.labs),
+    ).then((reply) => reply.labs.map((lab) => ({ ...lab, serviceFeeKobo: reply.serviceFeeKobo ?? 0 }))),
 
   // One branch with its bookable tests and packages.
   branch: (id: string) => request<RawBranchDetail>(LAB_ENDPOINTS.branch(id)),

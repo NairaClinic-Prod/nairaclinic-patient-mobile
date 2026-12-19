@@ -19,6 +19,9 @@ export type LabOption = {
   matched: { requested: string; priceKobo: number | null; testId: string | null }[];
   matchedCount: number;
   subtotalKobo: number;
+  // the lab's partner discount and the platform service fee, as checkout works them out
+  discountPercent: number;
+  serviceFeeKobo: number;
 };
 
 export type PriceReply = {
@@ -232,6 +235,8 @@ export type PackageLabOption = {
   inArea: boolean;
   distanceKm: number | null;
   turnaroundHours: number;
+  discountPercent: number;
+  serviceFeeKobo: number;
 };
 
 // What the server sends for a search result and a booking. Only the fields the screens use.
@@ -256,6 +261,8 @@ export type RawSearchResult = {
   };
   distanceKm: number | null;
   matched: { requested: string; test: RawTest | null }[];
+  discountPercent?: number;
+  serviceFeeKobo?: number;
 };
 
 export type RawBooking = {
@@ -393,6 +400,8 @@ export type RawPackageLab = {
   inArea: boolean;
   distanceKm: number | null;
   turnaroundHours: number;
+  discountPercent?: number;
+  serviceFeeKobo?: number;
 };
 
 export type RawRequest = {

@@ -2,6 +2,7 @@ import { CheckBox } from '@/components/shared/check-box';
 import { PressableScale } from '@/components/shared/pressable-scale';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
+import { labCardTotal } from '@/api/labs';
 import { formatNaira } from '@/features/orders/utils';
 import { cn } from '@/lib/utils';
 import { ChevronDown, MapPin } from 'lucide-react-native';
@@ -349,8 +350,15 @@ export function PharmacyResults({
   );
 }
 
-export const labTotalKobo = (lab: LabResult, collection: Collection) =>
-  lab.subtotalKobo + (collection === 'home' && lab.matchedCount > 0 ? lab.homeFeeKobo : 0);
+const labPriced = (lab: LabResult, collection: Collection) =>
+  labCardTotal(
+    lab.subtotalKobo,
+    collection === 'home' && lab.matchedCount > 0 ? lab.homeFeeKobo : 0,
+    lab.discountPercent,
+    lab.matchedCount > 0 ? lab.serviceFeeKobo : 0
+  );
+
+export const labTotalKobo = (lab: LabResult, collection: Collection) => labPriced(lab, collection).totalKobo;
 
 type LabResultsProps = {
   labs: LabResult[];
@@ -424,6 +432,13 @@ export function LabResults({
                     <Money label="Tests" value={lab.subtotalKobo} />
                     {collection === 'home' ? (
                       <Money label="Home collection" value={lab.homeFeeKobo} />
+                    ) : null}
+                    {lab.serviceFeeKobo > 0 ? <Money label="Service fee" value={lab.serviceFeeKobo} /> : null}
+                    {labPriced(lab, collection).discountKobo > 0 ? (
+                      <View className="flex-row items-baseline justify-between">
+                        <Text className="text-[13px] text-success">{`Partner discount (${lab.discountPercent}% off)`}</Text>
+                        <Text className="text-[13px] text-success">{`−${formatNaira(labPriced(lab, collection).discountKobo)}`}</Text>
+                      </View>
                     ) : null}
                   </View>
                   <Text className="text-xs text-muted-foreground">

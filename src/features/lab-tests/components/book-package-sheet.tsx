@@ -1,4 +1,5 @@
 import {
+  labCardTotal,
   usePackageLabs,
   type LabOption,
   type PackageLabOption,
@@ -37,6 +38,8 @@ const optionOf = (lab: PackageLabOption, item: RawPlatformPackage): LabOption =>
   matched: item.tests.map((requested) => ({ requested, priceKobo: null, testId: null })),
   matchedCount: item.tests.length,
   subtotalKobo: item.priceKobo,
+  discountPercent: lab.discountPercent,
+  serviceFeeKobo: lab.serviceFeeKobo,
 });
 
 function nearness(lab: PackageLabOption, first: boolean) {
@@ -196,7 +199,7 @@ export function BookPackageSheet({
                         <View className="flex-row justify-between gap-3">
                           <Text className="flex-1 text-[14px] font-semibold">{entry.labName}</Text>
                           <Text className="text-[14px] font-semibold">
-                            {formatNaira(item.priceKobo)}
+                            {formatNaira(labCardTotal(item.priceKobo, 0, entry.discountPercent, entry.serviceFeeKobo).totalKobo)}
                           </Text>
                         </View>
                         <Text className="text-muted-foreground text-xs" numberOfLines={2}>
@@ -204,6 +207,7 @@ export function BookPackageSheet({
                         </Text>
                         <Text className="text-muted-foreground text-xs">
                           {[
+                            entry.discountPercent ? `${entry.discountPercent}% partner discount` : null,
                             entry.labVisits ? 'Walk-in' : null,
                             entry.homeCollection && item.homeVisit
                               ? `Home visit +${formatNaira(entry.homeFeeKobo)}`
