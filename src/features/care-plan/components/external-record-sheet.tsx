@@ -298,7 +298,6 @@ export function ExternalRecordSheet() {
   const valid =
     rows.length > 0 &&
     rows.every((row) => row.name.trim()) &&
-    form.clinic.trim().length > 0 &&
     form.checked &&
     !form.extracting &&
     !form.extractError;
@@ -570,16 +569,10 @@ export function ExternalRecordSheet() {
           <TextField
             sheet
             tone="muted"
-            label={isTest ? 'Clinic / requester' : 'Clinic / prescriber'}
-            required
+            label={isTest ? 'Clinic / requester (optional)' : 'Clinic / prescriber (optional)'}
             placeholder={isTest ? 'Who requested the tests' : "Hospital, clinic or doctor's name"}
             value={form.clinic}
             onChangeText={(clinicName) => patchExternal({ clinic: clinicName })}
-            hint={
-              extracted && !form.extracting && !form.clinic.trim()
-                ? 'Empty. Please check.'
-                : undefined
-            }
           />
 
           {isTest ? (

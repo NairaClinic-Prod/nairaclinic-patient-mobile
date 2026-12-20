@@ -73,7 +73,11 @@ export const recordsApi = {
     carePlanPost<unknown>('medicines', { ids, state }),
 
   saveExternalRecord: (record: NewExternalRecord) =>
-    carePlanPost<ExternalRecord>('externals', record),
+    carePlanPost<ExternalRecord>('externals', {
+      ...record,
+      // the clinic is optional up front; untracked records are labelled as the patient's own
+      clinic: record.clinic.trim() || 'Added by you',
+    }),
 
   createTestOrder: (order: NewTestOrder) => carePlanPost<TestOrder>('orders', order),
 
