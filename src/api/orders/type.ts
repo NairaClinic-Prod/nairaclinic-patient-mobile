@@ -7,8 +7,12 @@ export type OrderItem = {
   id: string;
   name: string;
   strength: string;
+  form: string;
+  instructions: string;
   quantity: number;
   unitPriceKobo: number | null;
+  // false only when the pharmacy priced the order and doesn't stock this one
+  available: boolean;
 };
 
 export type PharmacyOrder = {
@@ -45,7 +49,40 @@ export type PharmacyOrder = {
   rider: { name: string | null; phone: string | null } | null;
   // Plain words about when the rider arrives, when the server can tell.
   etaText: string | null;
-  timeline: { status: OrderStatus; at: string }[];
+  timeline: { status: OrderStatus; at: string; note?: string }[];
+  urgent: boolean;
+  paymentReference: string | null;
+  refundStatus: string | null;
+  cancelToWallet: boolean;
+  // the request went to several pharmacies; the first to accept sends a price
+  sentToAll: { waiting: number } | null;
+  quoteNote: string | null;
+  quoteValidUntil: string | null;
+  delivery: {
+    reference: string;
+    status: string;
+    waybillUrl: string | null;
+    eta: DeliveryEta | null;
+  } | null;
+};
+
+export type DeliveryEta = {
+  phase: 'finding_rider' | 'rider_to_pharmacy' | 'at_pharmacy' | 'on_the_way' | 'delivered' | 'ended';
+  at: string | null;
+  minutesLeft: number | null;
+  rough: boolean;
+};
+
+export type DeliveryTracking = {
+  delivery: {
+    reference: string;
+    status: string;
+    trackingUrl: string | null;
+    waybillUrl: string | null;
+    rider: { name?: string; phone?: string } | null;
+    eta: DeliveryEta | null;
+  };
+  timeline: { status: string; note?: string; at: string }[];
 };
 
 export type RequestItem = {
@@ -126,6 +163,7 @@ export type LabResult = {
   id: string;
   fileName: string;
   testNames: string[];
+  version: number;
   releasedAt: string | null;
   url: string | null;
 };
@@ -138,6 +176,11 @@ export type LabBooking = {
   // where the booking came from, so the card can say so
   source: 'package' | 'single' | 'consultation' | 'upload';
   packageName: string | null;
+  isFullPackage: boolean;
+  testsKobo: number;
+  contactName: string;
+  contactPhone: string;
+  sampleIssue: string | null;
   labName: string;
   branchName: string;
   address: string;
@@ -192,20 +235,36 @@ export type RawOrder = {
   fulfilment: 'pickup' | 'delivery';
   deliveryArea?: string | null;
   deliveryAddress?: string | null;
-  items: { id: string; name: string; strength?: string; quantity?: number }[];
+  urgent?: boolean;
+  paymentReference?: string | null;
+  refundStatus?: string | null;
+  cancelToWallet?: boolean;
+  sentToAll?: { waiting: number } | null;
+  items: {
+    id: string;
+    name: string;
+    strength?: string;
+    form?: string;
+    instructions?: string;
+    quantity?: number;
+  }[];
   quote?: {
     lines: { itemId: string; unitPriceKobo: number; available: boolean }[];
     deliveryFeeKobo: number;
     serviceFeeKobo?: number;
     totalKobo: number;
     autoPriced?: boolean;
+    note?: string;
+    validUntil?: string;
   } | null;
   declineReason?: string | null;
   paidAtUtc?: string | null;
   cancellable?: boolean;
   collectionCode?: string | null;
   delivery?: {
+    reference?: string;
     status: string;
+    waybillUrl?: string | null;
     trackingUrl?: string | null;
     rider?: { name?: string; phone?: string } | null;
     eta?: {
@@ -215,7 +274,7 @@ export type RawOrder = {
       rough?: boolean;
     } | null;
   } | null;
-  timeline?: { status: OrderStatus; at: string }[];
+  timeline?: { status: OrderStatus; at: string; note?: string }[];
 };
 
 export type RawOpenRequest = {

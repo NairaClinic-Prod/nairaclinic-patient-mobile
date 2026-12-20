@@ -6,9 +6,10 @@ import { Sheet } from '@/components/shared/sheet';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { formatDay, formatNaira } from '@/features/orders/utils';
-import { Clock, FlaskConical, House, RefreshCw } from 'lucide-react-native';
+import { cn } from '@/lib/utils';
+import { ChevronDown, Clock, FlaskConical, House, RefreshCw } from 'lucide-react-native';
 import * as React from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 export const nameKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
@@ -27,6 +28,8 @@ export function LabOffersSheet({
   const [pickedId, setPickedId] = React.useState<string | null>(null);
   const [refreshing, setRefreshing] = React.useState(false);
   const [widening, setWidening] = React.useState(false);
+  const [widenError, setWidenError] = React.useState<string | null>(null);
+  const [testsOpen, setTestsOpen] = React.useState(false);
 
   React.useEffect(() => {
     setPickedId(null);
@@ -51,8 +54,11 @@ export function LabOffersSheet({
   async function searchWider() {
     if (!request) return;
     setWidening(true);
+    setWidenError(null);
     try {
       await widenRequest(request.id);
+    } catch (error) {
+      setWidenError(error instanceof Error ? error.message : 'Could not search wider.');
     } finally {
       setWidening(false);
     }
@@ -96,9 +102,11 @@ export function LabOffersSheet({
             : 'Waiting for laboratories.'
       }
       subtitle={
-        replies.length
-          ? 'Pick a laboratory, then choose a time and pay.'
-          : "Laboratories near you reply with their price. You'll get them here and on WhatsApp."
+        request
+          ? replies.length
+            ? `${request.reference} · Pick a laboratory, then choose a time and pay.`
+            : `${request.reference} · Laboratories near ${request.area} reply with their price. You'll get them here and on WhatsApp.`
+          : undefined
       }
       footer={
         request ? (
@@ -112,9 +120,7 @@ export function LabOffersSheet({
               </View>
             ) : (
               <Text className="text-muted-foreground text-xs leading-4.5">
-                {replies.length
-                  ? 'Tick a laboratory to continue.'
-                  : `Replies until ${formatDay(request.expiresAt)}. You’ll also get a notification.`}
+                {replies.length ? 'Tick a laboratory to continue.' : 'Nothing to choose yet.'}
               </Text>
             )}
             <View className="flex-row gap-2">
@@ -153,7 +159,12 @@ export function LabOffersSheet({
               <Text className="text-[15px] font-bold" numberOfLines={1}>
                 {request.area}
               </Text>
-              <Text className="text-muted-foreground text-xs">{request.reference}</Text>
+              <Text className="text-muted-foreground text-xs">
+                {new Date(request.createdAt).toLocaleDateString('en-NG', {
+                  day: 'numeric',
+                  month: 'short',
+                })}
+              </Text>
             </View>
           </View>
 
@@ -203,7 +214,9 @@ export function LabOffersSheet({
                     fees={{
                       totalKobo: reply.totalKobo + fee,
                       totalLabel: 'Total for what it has',
-                      feeNote: fee ? `Includes ${formatNaira(fee)} home collection` : null,
+                      feeLabel: 'Home collection fee',
+                      feeKobo: fee,
+                      feeNote: 'Including collection',
                     }}
                   />
                 );
@@ -230,6 +243,7 @@ export function LabOffersSheet({
                     onPress={searchWider}
                   />
                 ) : null}
+                {widenError ? <Text className="text-destructive text-sm">{widenError}</Text> : null}
               </View>
             )}
           </View>
@@ -243,14 +257,28 @@ export function LabOffersSheet({
             }
           />
 
-          <View className="border-border gap-2 rounded-2xl border p-4">
-            <Text className="text-base font-extrabold">{`Your tests (${request.tests.length})`}</Text>
-            {request.tests.map((name) => (
-              <View key={name} className="flex-row items-center gap-2">
-                <Icon as={FlaskConical} className="text-muted-foreground size-4" />
-                <Text className="flex-1 text-[13px]">{name}</Text>
+          <View className="border-border rounded-2xl border p-4">
+            <Pressable
+              role="button"
+              accessibilityState={{ expanded: testsOpen }}
+              onPress={() => setTestsOpen((open) => !open)}
+              className="flex-row items-center justify-between active:opacity-70">
+              <Text className="text-base font-extrabold">{`Your tests (${request.tests.length})`}</Text>
+              <Icon
+                as={ChevronDown}
+                className={cn('text-muted-foreground size-4', testsOpen && 'rotate-180')}
+              />
+            </Pressable>
+            {testsOpen ? (
+              <View className="mt-3 gap-1.5">
+                {request.tests.map((name) => (
+                  <View key={name} className="flex-row items-center gap-2">
+                    <Icon as={FlaskConical} className="text-muted-foreground size-4" />
+                    <Text className="flex-1 text-[13px]">{name}</Text>
+                  </View>
+                ))}
               </View>
-            ))}
+            ) : null}
           </View>
         </View>
       ) : null}

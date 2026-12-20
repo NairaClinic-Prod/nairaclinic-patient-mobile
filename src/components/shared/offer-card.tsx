@@ -59,7 +59,10 @@ type OfferCardProps = {
   fees: {
     totalKobo: number;
     totalLabel: string;
-    feeNote?: string | null;
+    // "Delivery fee" or "Home collection fee"; with 0 the left side stays empty
+    feeLabel: string;
+    feeKobo: number;
+    feeNote: string;
     discountKobo?: number;
     discountPercent?: number;
   } | null;
@@ -258,20 +261,35 @@ export function OfferCard({
       ) : null}
 
       {fees && fees.totalKobo > 0 ? (
-        <View className="border-border gap-0.5 border-t pt-2">
+        <View className="border-border gap-2 border-t pt-3">
           {fees.discountKobo ? (
             <View className="flex-row justify-between">
               <Text className="text-success text-[13px]">
                 {`Partner discount (${fees.discountPercent}% off)`}
               </Text>
-              <Text className="text-success text-[13px] font-bold">{`−${formatNaira(fees.discountKobo)}`}</Text>
+              <Text className="text-success text-[13px] font-semibold">{`−${formatNaira(fees.discountKobo)}`}</Text>
             </View>
           ) : null}
-          <View className="flex-row justify-between">
-            <Text className="text-muted-foreground text-[13px]">{fees.totalLabel}</Text>
-            <Text className="text-[13px] font-bold">{formatNaira(fees.totalKobo)}</Text>
+          <View className="flex-row items-end justify-between gap-4">
+            {fees.feeKobo > 0 ? (
+              <View className="gap-0.5">
+                <Text className="text-muted-foreground text-[13px]">{fees.feeLabel}</Text>
+                <Text className="text-primary text-xl font-bold">{formatNaira(fees.feeKobo)}</Text>
+                <Text className="text-muted-foreground text-xs">Included in total</Text>
+              </View>
+            ) : (
+              <View />
+            )}
+            <View className="items-end gap-0.5">
+              <Text className="text-muted-foreground text-[13px]">{fees.totalLabel}</Text>
+              <Text className="text-[26px] leading-8 font-extrabold tracking-tight">
+                {formatNaira(fees.totalKobo)}
+              </Text>
+              {fees.feeKobo > 0 ? (
+                <Text className="text-muted-foreground text-xs">{fees.feeNote}</Text>
+              ) : null}
+            </View>
           </View>
-          {fees.feeNote ? <Text className="text-muted-foreground text-xs">{fees.feeNote}</Text> : null}
         </View>
       ) : null}
     </PressableScale>

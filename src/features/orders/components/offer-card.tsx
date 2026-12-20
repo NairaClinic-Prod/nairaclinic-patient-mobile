@@ -60,8 +60,9 @@ export function OfferCard({ offer, items, lowest, picked, disabled, onToggle }: 
           ? {
               totalKobo: offer.estimatedTotalKobo,
               totalLabel: 'Total for what it has',
-              feeNote:
-                offer.deliveryFeeKobo > 0 ? `Includes ${formatNaira(offer.deliveryFeeKobo)} delivery` : null,
+              feeLabel: 'Delivery fee',
+              feeKobo: offer.deliveryFeeKobo,
+              feeNote: 'Including delivery',
               discountKobo: offer.discountKobo,
               discountPercent: offer.discountPercent,
             }

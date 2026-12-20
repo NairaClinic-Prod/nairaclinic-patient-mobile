@@ -57,6 +57,24 @@ export const useRequestQuery = (id: string | null, base?: ShoppingRequest | null
     staleTime: 5_000,
   });
 
+// the live delivery of one order, refreshed every 30 seconds until it ends
+export const useDeliveryTrackingQuery = (reference: string | null | undefined) =>
+  useQuery({
+    queryKey: ['orders', 'delivery', reference ?? ''] as const,
+    queryFn: () => ordersApi.tracking(reference as string),
+    enabled: Boolean(reference),
+    refetchInterval: (query) => {
+      const status = query.state.data?.delivery.status;
+      return status && ['delivered', 'cancelled', 'failed'].includes(status) ? false : 30_000;
+    },
+  });
+
+export async function checkOrderPayment(reference: string) {
+  const reply = await ordersApi.verifyPayment(reference);
+  await refreshOrders();
+  return Boolean(reply.paid);
+}
+
 export async function refreshOrders() {
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: orderKeys.all }),

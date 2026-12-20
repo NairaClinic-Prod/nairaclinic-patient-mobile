@@ -3,6 +3,7 @@ import { ORDER_ENDPOINTS } from './endpoints';
 import type {
   NewShoppingRequest,
   PharmacyChoice,
+  DeliveryTracking,
   RawOpenRequest,
   RawOrder,
   RawShopping,
@@ -26,6 +27,14 @@ export const ordersApi = {
   },
 
   order: (id: string) => request<RawOrder>(`${ORDER_ENDPOINTS.orders}/${encodeURIComponent(id)}`),
+
+  // full progress of one delivery
+  tracking: (reference: string) =>
+    request<DeliveryTracking>(ORDER_ENDPOINTS.deliveryTracking(reference)),
+
+  // asks the server to confirm a card payment that may have gone through
+  verifyPayment: (reference: string) =>
+    request<{ paid?: boolean }>('/billing/paystack/verify', { body: { reference } }),
 
   cancelOrder: (id: string) => request<RawOrder>(ORDER_ENDPOINTS.cancelOrder(id), { body: {} }),
 

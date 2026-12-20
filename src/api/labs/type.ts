@@ -271,6 +271,11 @@ export type RawBooking = {
   consultationId?: string | null;
   source?: 'package' | 'single' | 'consultation' | 'upload';
   packageName?: string | null;
+  isFullPackage?: boolean;
+  testsKobo?: number;
+  contactName?: string;
+  contactPhone?: string;
+  sampleIssue?: string | null;
   status:
     | 'pending_payment'
     | 'booked'
@@ -306,6 +311,7 @@ export type RawBooking = {
     id: string;
     fileName: string;
     testNames: string[];
+    version?: number;
     releasedAt: string | null;
     url: string | null;
   }[];

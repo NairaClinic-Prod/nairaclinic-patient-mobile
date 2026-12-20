@@ -1,4 +1,5 @@
 import type {
+  DeliveryEta,
   OrderStatus,
   PharmacyOffer,
   PharmacyOrder,
@@ -57,8 +58,11 @@ export function toOrder(raw: RawOrder): PharmacyOrder {
         id: item.id,
         name: item.name,
         strength: item.strength ?? '',
+        form: item.form ?? '',
+        instructions: item.instructions ?? '',
         quantity: item.quantity ?? 1,
         unitPriceKobo: priced?.available ? priced.unitPriceKobo : null,
+        available: quote ? (priced?.available ?? false) : true,
       };
     }),
     totalKobo: quote?.totalKobo ?? null,
@@ -78,6 +82,32 @@ export function toOrder(raw: RawOrder): PharmacyOrder {
     contactName: '',
     contactPhone: '',
     timeline: raw.timeline ?? [],
+    urgent: raw.urgent ?? false,
+    paymentReference: raw.paymentReference ?? null,
+    refundStatus: raw.refundStatus ?? null,
+    cancelToWallet: raw.cancelToWallet ?? false,
+    sentToAll: raw.sentToAll ?? null,
+    quoteNote: quote?.note ?? null,
+    quoteValidUntil: quote?.validUntil ?? null,
+    delivery:
+      delivery && delivery.reference
+        ? {
+            reference: delivery.reference,
+            status: delivery.status,
+            waybillUrl: delivery.waybillUrl ?? null,
+            eta: toEta(delivery.eta),
+          }
+        : null,
+  };
+}
+
+function toEta(eta: NonNullable<RawOrder['delivery']>['eta']): DeliveryEta | null {
+  if (!eta) return null;
+  return {
+    phase: (eta.phase as DeliveryEta['phase']) ?? 'finding_rider',
+    at: eta.at ?? null,
+    minutesLeft: typeof eta.minutesLeft === 'number' ? eta.minutesLeft : null,
+    rough: eta.rough ?? true,
   };
 }
 
