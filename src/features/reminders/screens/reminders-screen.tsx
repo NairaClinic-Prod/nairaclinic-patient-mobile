@@ -6,7 +6,15 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
-import { CalendarClock, Plus, Search } from 'lucide-react-native';
+import { StatTile } from '@/components/shared/stat-tile';
+import {
+  AlarmClock,
+  BellRing,
+  CalendarClock,
+  PauseCircle,
+  Plus,
+  Search,
+} from 'lucide-react-native';
 import { useFocusEffect } from 'expo-router';
 import * as React from 'react';
 import { Alert, View } from 'react-native';
@@ -18,16 +26,32 @@ import { ReminderRow } from '../components/reminder-row';
 import { shouldAskNow, useCalendarPrompt } from '../hooks/use-calendar-prompt';
 import { useReminders } from '../hooks/use-reminders';
 import { takePendingDraft } from '../pending';
-import type { ReminderDraft, ReminderGroup } from '../types';
-import { blankDraft, formatNext, nextOccurrence, stateOf } from '../utils';
+import { useServerReminders } from '@/api/reminders';
+import type { ReminderDraft, ReminderGroup, ReminderState } from '../types';
+import {
+  blankDraft,
+  formatNext,
+  nextOccurrence,
+  serverRowsOf,
+  stateOf,
+  type ServerRow,
+} from '../utils';
 
 type Filter = 'active' | 'inactive';
 type Editing = { draft: ReminderDraft; id?: string };
 
+type Row = {
+  group: ReminderGroup;
+  state: ReminderState;
+  // a website-made group carries its pending server alerts so pause, resume and edit can act on them
+  server: ServerRow | null;
+};
+
 const SEARCH_FROM = 6;
 
 export function RemindersScreen() {
-  const { groups, toggle, save } = useReminders();
+  const { groups, toggle, save, pauseServerRow, resumeServerRow } = useReminders();
+  const server = useServerReminders();
   const calendar = useCalendarPrompt();
   const [calendarOpen, setCalendarOpen] = React.useState(false);
   const [filter, setFilter] = React.useState<Filter>('active');
@@ -36,7 +60,20 @@ export function RemindersScreen() {
   const [sheetOpen, setSheetOpen] = React.useState(false);
   const fallbackDraft = React.useMemo(blankDraft, []);
 
-  const rows = groups.map((group) => ({ group, state: stateOf(group) }));
+  // The phone's own groups plus the website's groups from the server, so the figures match
+  // the web page. A group kept on the phone wins over its mirrored server copy.
+  const rows: Row[] = React.useMemo(() => {
+    const localIds = new Set(groups.map((group) => group.id));
+    const local: Row[] = groups.map((group) => ({ group, state: stateOf(group), server: null }));
+    const remote: Row[] = serverRowsOf(server.data ?? [])
+      .filter((row) => !localIds.has(row.id))
+      .map((row) => ({
+        group: { id: row.id, meta: row.meta, paused: !row.active },
+        state: (row.active ? 'active' : 'paused') as ReminderState,
+        server: row,
+      }));
+    return [...local, ...remote];
+  }, [groups, server.data]);
   const active = rows.filter((row) => row.state === 'active');
   const inactive = rows.filter((row) => row.state !== 'active');
 
@@ -46,7 +83,10 @@ export function RemindersScreen() {
   );
 
   const next = active
-    .map(({ group }) => ({ group, at: nextOccurrence(group.meta) }))
+    .map(({ group, server: serverRow }) => ({
+      group,
+      at: serverRow?.nextAt ?? nextOccurrence(group.meta),
+    }))
     .filter((entry): entry is { group: ReminderGroup; at: Date } => entry.at !== null)
     .sort((a, b) => a.at.getTime() - b.at.getTime())[0];
 
@@ -92,7 +132,19 @@ export function RemindersScreen() {
 
         <CalendarRow connected={calendar.connected} onPress={() => setCalendarOpen(true)} />
 
-        <FadeIn index={1}>
+        <FadeIn index={1} className="flex-row gap-2.5">
+          <StatTile label="Active" value={active.length} icon={BellRing} tone="mint" />
+          <StatTile label="Paused" value={inactive.length} icon={PauseCircle} tone="warm" />
+          <StatTile
+            label="Next"
+            value={next ? formatNext(next.at) : '—'}
+            unit={next ? next.group.meta.title : undefined}
+            icon={AlarmClock}
+            tone="teal"
+          />
+        </FadeIn>
+
+        <FadeIn index={2}>
           <SegmentedControl
             value={filter}
             onChange={setFilter}
@@ -120,18 +172,25 @@ export function RemindersScreen() {
           </View>
         ) : null}
 
-        <FadeIn index={2} className="overflow-hidden rounded-2xl bg-card">
+        <FadeIn index={3} className="overflow-hidden rounded-2xl bg-card">
           {shown.length ? (
-            shown.map(({ group, state }, index) => (
+            shown.map(({ group, state, server: serverRow }, index) => (
               <ReminderRow
                 key={group.id}
                 group={group}
                 state={state}
                 last={index === shown.length - 1}
                 onToggle={() => {
-                  toggle(group.id).then((failure) => {
+                  const done = (failure: string | null) => {
                     if (failure) Alert.alert("Couldn't update the reminder", failure);
-                  });
+                  };
+                  if (!serverRow) {
+                    toggle(group.id).then(done);
+                  } else if (state === 'active') {
+                    pauseServerRow(serverRow).then(done);
+                  } else {
+                    resumeServerRow(serverRow).then(done);
+                  }
                 }}
                 onOpen={() => openEditor({ draft: group.meta, id: group.id })}
               />
@@ -164,7 +223,11 @@ export function RemindersScreen() {
           editing={Boolean(editing?.id)}
           onClose={() => setSheetOpen(false)}
           onSave={async (draft) => {
-            const failure = await save(draft, editing?.id);
+            const staleServerIds =
+              editing?.id != null
+                ? (rows.find((row) => row.group.id === editing.id)?.server?.pendingIds ?? [])
+                : [];
+            const failure = await save(draft, editing?.id, staleServerIds);
             if (!failure) {
               setTimeout(() => {
                 if (shouldAskNow()) setCalendarOpen(true);

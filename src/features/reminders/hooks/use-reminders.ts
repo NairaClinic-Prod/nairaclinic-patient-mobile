@@ -1,7 +1,7 @@
-import { remindersApi } from '@/api/reminders';
+import { refreshServerReminders, remindersApi } from '@/api/reminders';
 import { createStore } from '@/lib/store';
 import * as React from 'react';
-import { nextOccurrence, occurrencesOf } from '../utils';
+import { nextOccurrence, occurrencesOf, type ServerRow } from '../utils';
 import type { ReminderDraft, ReminderGroup, ReminderMeta } from '../types';
 
 type Saved = {
@@ -106,26 +106,67 @@ export function useReminders() {
   }, []);
 
   // Returns an error message, or null when the reminder is saved.
+  // staleServerIds cancels server one-shots a previous app never mirrored (e.g. made on the
+  // website) so an edit never leaves the old alerts behind.
   const save = React.useCallback(
-    async (draft: ReminderDraft, replacesId?: string): Promise<string | null> => {
+    async (
+      draft: ReminderDraft,
+      replacesId?: string,
+      staleServerIds: string[] = []
+    ): Promise<string | null> => {
       if (!nextOccurrence(draft)) return 'Choose a time in the future.';
       const id = replacesId ?? `rem-${Date.now()}`;
       const group: ReminderGroup = { id, paused: false, meta: draft };
       try {
+        await Promise.all(staleServerIds.map((reminderId) => remindersApi.cancel(reminderId)));
         await mirrorGroup(id, draft);
       } catch {
         return mirrorError;
       }
       store.set((state) => ({
         ...state,
-        groups: replacesId
-          ? state.groups.map((row) => (row.id === replacesId ? group : row))
+        // an edit of a website-made group adopts it onto the phone when it was not there yet
+        groups: state.groups.some((row) => row.id === id)
+          ? state.groups.map((row) => (row.id === id ? group : row))
           : [{ ...group }, ...state.groups],
       }));
+      void refreshServerReminders();
       return null;
     },
     []
   );
 
-  return { groups: saved.groups, toggle, save };
+  // Pauses a website-made group: its pending server alerts are cancelled and it is kept on
+  // this phone as a paused group, so the figures stay the same as the web page.
+  const pauseServerRow = React.useCallback(async (row: ServerRow): Promise<string | null> => {
+    try {
+      await Promise.all(row.pendingIds.map((reminderId) => remindersApi.cancel(reminderId)));
+    } catch {
+      return mirrorError;
+    }
+    store.set((state) => ({
+      ...state,
+      groups: [{ id: row.id, meta: row.meta, paused: true }, ...state.groups],
+    }));
+    void refreshServerReminders();
+    return null;
+  }, []);
+
+  // Resumes a website-made group by scheduling its remaining alerts from its own times.
+  const resumeServerRow = React.useCallback(async (row: ServerRow): Promise<string | null> => {
+    if (!occurrencesOf(row.meta).length) return 'That schedule has finished.';
+    try {
+      await mirrorGroup(row.id, row.meta);
+    } catch {
+      return mirrorError;
+    }
+    store.set((state) => ({
+      ...state,
+      groups: [{ id: row.id, meta: row.meta, paused: false }, ...state.groups],
+    }));
+    void refreshServerReminders();
+    return null;
+  }, []);
+
+  return { groups: saved.groups, toggle, save, pauseServerRow, resumeServerRow };
 }

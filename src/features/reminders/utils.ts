@@ -1,3 +1,4 @@
+import type { RawReminder } from '@/api/reminders';
 import type { ReminderDraft, ReminderGroup, ReminderMeta, ReminderState } from './types';
 
 const DAY = 86_400_000;
@@ -64,6 +65,54 @@ export function nextOccurrence(
 export function stateOf(group: ReminderGroup): ReminderState {
   if (group.paused) return 'paused';
   return nextOccurrence(group.meta) ? 'active' : 'ended';
+}
+
+export type ServerRow = {
+  id: string;
+  meta: ReminderMeta;
+  // a group counts as active while any of its server reminders is still pending, like the website
+  active: boolean;
+  pendingIds: string[];
+  nextAt: Date | null;
+};
+
+// Groups the server's one-shot reminders the way the website does, so the phone shows
+// the same reminders (and the same Active / Paused figures) as the web page.
+export function serverRowsOf(reminders: RawReminder[]): ServerRow[] {
+  const byId = new Map<string, RawReminder[]>();
+  for (const reminder of reminders) {
+    const id = (reminder.dataJson as { groupId?: unknown } | null)?.groupId ?? reminder.id;
+    const key = typeof id === 'string' && id ? id : reminder.id;
+    byId.set(key, [...(byId.get(key) ?? []), reminder]);
+  }
+  return Array.from(byId, ([id, rows]) => {
+    const first = rows[0];
+    const raw = (first.dataJson ?? {}) as Partial<ReminderMeta>;
+    const meta: ReminderMeta = {
+      kind: raw.kind === 'medication' || raw.kind === 'lab' ? raw.kind : 'general',
+      title: raw.title ?? first.title,
+      dose: raw.dose ?? '',
+      frequency: raw.frequency ?? '',
+      sourceLine: raw.sourceLine ?? '',
+      times: raw.times ?? [],
+      repeat: raw.repeat ?? 'once',
+      weekdays: raw.weekdays ?? [],
+      startDate: raw.startDate ?? first.dueAtUtc.slice(0, 10),
+      endDate: raw.endDate ?? first.dueAtUtc.slice(0, 10),
+      note: raw.note ?? '',
+    };
+    const pending = rows.filter((row) => row.status === 'pending');
+    const nextAt = pending.length
+      ? new Date(Math.min(...pending.map((row) => new Date(row.dueAtUtc).getTime())))
+      : null;
+    return {
+      id,
+      meta,
+      active: pending.length > 0,
+      pendingIds: pending.map((row) => row.id),
+      nextAt,
+    };
+  });
 }
 
 export function blankDraft(): ReminderDraft {
