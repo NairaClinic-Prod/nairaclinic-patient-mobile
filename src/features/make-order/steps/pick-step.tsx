@@ -101,11 +101,6 @@ export function PickStep({ kind, sources, source, picked, onPickSource, onPacks 
                     )}>
                     {item.name}
                   </Text>
-                  {item.detail ? (
-                    <Text className="mt-0.5 text-xs leading-4.5 text-muted-foreground">
-                      {item.detail}
-                    </Text>
-                  ) : null}
                 </View>
               </PressableScale>
               {kind === 'medication' ? (

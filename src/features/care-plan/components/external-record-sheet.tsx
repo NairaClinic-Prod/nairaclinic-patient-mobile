@@ -142,29 +142,20 @@ function MedicineNamesInput({
         sheet
         label="Medicine name"
         required
-        placeholder="Type a medicine name, then Enter or comma"
+        placeholder="Type medicine names, separated by commas"
         value={draft}
-        onChangeText={(value) => {
-          if (value.includes(',')) {
-            const pieces = value.split(',');
-            const rest = pieces.pop() ?? '';
-            if (commit(pieces.join(','))) setDraft(rest);
-            else setDraft(rest);
-          } else {
-            setDraft(value);
-          }
-        }}
+        onChangeText={setDraft}
         onSubmitEditing={() => {
           if (commit(draft)) setDraft('');
         }}
         onBlur={() => {
-          if (commit(draft)) setDraft('');
+          if (draft.trim() && commit(draft)) setDraft('');
         }}
         returnKeyType="done"
         blurOnSubmit={false}
       />
       <Text className="text-xs text-muted-foreground">
-        Type a medicine name, then press Enter or type a comma to add it.
+        Separate medicines with commas, then press Enter to add them.
       </Text>
     </View>
   );
@@ -676,10 +667,20 @@ export function ExternalRecordSheet() {
               );
             })
           ) : (
-            <MedicineNamesInput
-              names={form.medicines.map((med) => med.name)}
-              onChange={setMedicineNames}
-            />
+            <View className="gap-2">
+              <MedicineNamesInput
+                names={form.medicines.map((med) => med.name)}
+                onChange={setMedicineNames}
+              />
+              {form.medicines.map((med, index) =>
+                med.scan?.warnings.length ? (
+                  <Warn
+                    key={`${med.name.toLowerCase()}-${index}`}
+                    text={`${med.name || `Medicine ${index + 1}`}: ${med.scan.warnings.join(' ')}`}
+                  />
+                ) : null
+              )}
+            </View>
           )}
 
           {isTest || extracted ? (
