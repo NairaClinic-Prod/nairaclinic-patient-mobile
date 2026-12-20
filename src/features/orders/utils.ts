@@ -1,6 +1,7 @@
 import type { PillTone } from '@/components/shared/status-pill';
 import { OPEN_STATUSES, ORDER_STATUS_LABEL, VIEW_STATUSES } from './constants';
 import type {
+  LabBooking,
   OrdersData,
   OrderStatus,
   PharmacyOffer,
@@ -89,8 +90,9 @@ export function primaryLabel(order: PharmacyOrder) {
   return order.status === 'new' ? 'View request' : 'View order';
 }
 
-// A request that already has a live order is counted once, through that order.
-export function summarize(data: OrdersData) {
+// A request that already has a live order is counted once, through that order. Live lab price
+// requests count too, as on the website.
+export function summarize(data: OrdersData, liveLabRequests = 0) {
   const open = data.orders.filter((order) => OPEN_STATUSES.includes(order.status));
   const toPay = open.filter((order) => order.status === 'quoted');
   const live = data.orders.filter(
@@ -106,7 +108,7 @@ export function summarize(data: OrdersData) {
     toPayCount: toPay.length,
     toPayKobo: toPay.reduce((sum, order) => sum + (order.totalKobo ?? 0), 0),
     ready: open.filter((order) => order.status === 'ready').length,
-    activeCount: live.length + requests.length,
+    activeCount: live.length + requests.length + liveLabRequests,
   };
 }
 
@@ -160,3 +162,42 @@ export function quoteFor(request: ShoppingRequest, chosenIds: string[]) {
     totalKobo: medicinesKobo + deliveryKobo,
   };
 }
+
+// ---- lab bookings, worded like the website ----
+
+const LAB_DAY = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'Africa/Lagos',
+});
+const LAB_TIME = new Intl.DateTimeFormat('en-GB', {
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+  timeZone: 'Africa/Lagos',
+});
+
+export const labSourceText = (booking: Pick<LabBooking, 'source' | 'packageName'>) =>
+  booking.source === 'package'
+    ? (booking.packageName ?? 'Lab package')
+    : booking.source === 'consultation'
+      ? 'NairaClinic consultation'
+      : booking.source === 'upload'
+        ? 'Uploaded request'
+        : 'Lab test';
+
+export const labCollectionText = (booking: Pick<LabBooking, 'collection'>) =>
+  booking.collection === 'home' ? 'Home collection' : 'Lab visit';
+
+// a walk-in lab visit has no set time, only the last day to come in
+export const labWhenText = (booking: Pick<LabBooking, 'walkIn' | 'slotStart' | 'slotEnd'>) =>
+  booking.walkIn
+    ? `Walk in any time it's open · until ${LAB_DAY.format(new Date(booking.slotEnd))}`
+    : `${LAB_DAY.format(new Date(booking.slotStart))} · ${LAB_TIME.format(new Date(booking.slotStart))} WAT`;
+
+export const labReleasedCount = (booking: Pick<LabBooking, 'items'>) =>
+  booking.items.filter((item) => item.released).length;
+
+export const isUpcomingLab = (booking: Pick<LabBooking, 'status'>) =>
+  booking.status !== 'completed' && booking.status !== 'cancelled';

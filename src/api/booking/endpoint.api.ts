@@ -76,6 +76,13 @@ function bookingForm(booking: BookingRequest, fields: Record<string, string>) {
       type: photo.type,
     } as unknown as Blob)
   );
+  (booking.documents ?? []).forEach((doc) =>
+    form.append('symptomDoc', {
+      uri: doc.uri,
+      name: doc.name,
+      type: doc.type,
+    } as unknown as Blob)
+  );
   return form;
 }
 
@@ -125,14 +132,12 @@ export const bookingApi = {
     request<Partial<SmartQuote> & { rateNgn?: number; serviceFeeNgn: number }>(
       '/billing/smart-request-quote?type=video',
       { auth: 'none' }
-    ).then(
-      (reply): SmartQuote => ({
-        // an older API only sends one rate (rateNgn), which then applies to both kinds
-        generalNgn: reply.generalNgn ?? reply.rateNgn ?? 0,
-        specialistNgn: reply.specialistNgn ?? reply.rateNgn ?? 0,
-        serviceFeeNgn: reply.serviceFeeNgn,
-      })
-    ),
+    ).then((reply): SmartQuote => ({
+      // an older API only sends one rate (rateNgn), which then applies to both kinds
+      generalNgn: reply.generalNgn ?? reply.rateNgn ?? 0,
+      specialistNgn: reply.specialistNgn ?? reply.rateNgn ?? 0,
+      serviceFeeNgn: reply.serviceFeeNgn,
+    })),
 
   // The admin's minimum notice before a booking, and the step it is rounded up to.
   timing: () => request<BookingTiming>('/consultations/booking-timing', { auth: 'none' }),

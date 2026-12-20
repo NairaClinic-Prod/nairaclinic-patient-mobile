@@ -21,7 +21,7 @@ const CHOICES: { kind: Kind; title: string; description: string; icon: LucideIco
   },
   {
     kind: 'medication',
-    title: 'Prescription from another clinic',
+    title: 'Medicines from another clinic',
     description: 'Add medicines prescribed outside NairaClinic.',
     icon: Pill,
   },
@@ -71,7 +71,7 @@ export function AddTodoSheet({ open, onClose, onPickExternal }: AddTodoSheetProp
       subtitle={
         writing
           ? 'A personal care task for your to-do list.'
-          : 'Add a test request or prescription from another clinic, or write a personal care task.'
+          : 'Add a test request or medicines from another clinic, or write a personal care task.'
       }
       snapPoints={writing ? ['62%'] : ['58%']}
       footer={

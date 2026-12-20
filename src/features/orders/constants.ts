@@ -18,7 +18,7 @@ export const VIEWS: { value: OrderView; label: string }[] = [
 export const EMPTY: Record<OrderView, { title: string; description: string }> = {
   requests: {
     title: 'No active medicine orders',
-    description: 'Use an existing prescription or add one while making your order.',
+    description: 'Use existing medicines or add some while making your order.',
   },
   closed: {
     title: 'Nothing closed or expired',

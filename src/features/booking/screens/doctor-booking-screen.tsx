@@ -12,7 +12,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { CalendarOff, CloudOff, UserRoundX } from 'lucide-react-native';
 import * as React from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { bookDoctorVisit, bookingMessage, payForBooking, toPhotos } from '../book';
+import {
+  bookDoctorVisit,
+  bookingMessage,
+  payForBooking,
+  toDocuments,
+  toPhotos,
+  type LocalDocument,
+} from '../book';
 import { BookingSuccess } from '../components/booking-success';
 import { DetailsCard } from '../components/details-card';
 import { DoctorHeader } from '../components/doctor-header';
@@ -59,6 +66,7 @@ export function DoctorBookingScreen() {
   const [reason, setReason] = React.useState(referralId ? 'referral' : '');
   const [symptoms, setSymptoms] = React.useState('');
   const [photos, setPhotos] = React.useState<string[]>([]);
+  const [documents, setDocuments] = React.useState<LocalDocument[]>([]);
   const [promo, setPromo] = React.useState('');
   const [picked, setPicked] = React.useState<PayChoice | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -99,9 +107,7 @@ export function DoctorBookingScreen() {
       ? (plans.find((item) =>
           item.remaining.some(
             (row) =>
-              row.type === 'video' &&
-              row.durationMins === rate.durationMins &&
-              row.remaining > 0
+              row.type === 'video' && row.durationMins === rate.durationMins && row.remaining > 0
           )
         ) ?? null)
       : null;
@@ -128,6 +134,7 @@ export function DoctorBookingScreen() {
           ...(referralId ? { referralId } : {}),
           symptoms,
           photos: toPhotos(photos),
+          documents: toDocuments(documents),
           identity: { name: identity.name, age: identity.age, sex: identity.sex },
         });
         id = reply.consultationId;
@@ -391,6 +398,8 @@ export function DoctorBookingScreen() {
                     onSymptoms={setSymptoms}
                     photos={photos}
                     onPhotos={setPhotos}
+                    documents={documents}
+                    onDocuments={setDocuments}
                   />
                 </Reveal>
                 <PriceSummary

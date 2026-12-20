@@ -1,4 +1,4 @@
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { homeApi } from './endpoint.api';
 
 export * from './type';
@@ -42,5 +42,14 @@ export function useOpenSlotDoctors(slugs: string[]) {
     })),
     // A plain string, so the result stays equal between renders while nothing changed.
     combine: (results) => slugs.filter((_slug, index) => results[index]?.data === true).join('|'),
+  });
+}
+
+// Adds a doctor to the care team, then refreshes home so the team shows them.
+export function useAddToCareTeam() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (doctorUserId: string) => homeApi.addToCareTeam(doctorUserId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: homeKeys.dashboard }),
   });
 }

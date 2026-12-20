@@ -2,12 +2,23 @@ import { PressableScale } from '@/components/shared/pressable-scale';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { drName } from '@/features/home/utils';
-import { BadgeCheck, ChevronRight, Star } from 'lucide-react-native';
-import { View } from 'react-native';
+import { VerifiedBadge } from '@/components/shared/verified-badge';
+import { Check, ChevronRight, Plus, Star } from 'lucide-react-native';
+import { ActivityIndicator, View } from 'react-native';
 import type { DoctorSummary } from '../types';
 import { DoctorAvatar } from './doctor-avatar';
 
-export function DoctorCard({ doctor, onPress }: { doctor: DoctorSummary; onPress: () => void }) {
+type CareTeamAction = { added: boolean; adding: boolean; onAdd: () => void };
+
+export function DoctorCard({
+  doctor,
+  onPress,
+  careTeam,
+}: {
+  doctor: DoctorSummary;
+  onPress: () => void;
+  careTeam?: CareTeamAction;
+}) {
   return (
     <PressableScale
       scaleTo={0.985}
@@ -15,13 +26,17 @@ export function DoctorCard({ doctor, onPress }: { doctor: DoctorSummary; onPress
       accessibilityLabel={`${drName(doctor.name)}, ${doctor.specialty}`}
       onPress={onPress}
       className="flex-row items-center gap-3.5 rounded-2xl bg-card p-3.5">
-      <DoctorAvatar name={doctor.name} online={Boolean(doctor.isOnline)} />
+      <DoctorAvatar
+        name={doctor.name}
+        online={Boolean(doctor.isOnline)}
+        photoUrl={doctor.photoUrl ?? null}
+      />
       <View className="min-w-0 flex-1 gap-0.5">
         <View className="flex-row items-center gap-1.5">
           <Text className="shrink text-[15px] font-bold" numberOfLines={1}>
             {drName(doctor.name)}
           </Text>
-          <Icon as={BadgeCheck} className="size-4 fill-primary text-card" />
+          <VerifiedBadge size={18} />
         </View>
         <Text className="text-[13px] text-muted-foreground" numberOfLines={1}>
           {doctor.specialty}
@@ -38,7 +53,31 @@ export function DoctorCard({ doctor, onPress }: { doctor: DoctorSummary; onPress
           </Text>
         </View>
       </View>
-      <Icon as={ChevronRight} className="size-4 text-muted-foreground" />
+      {careTeam ? (
+        careTeam.added ? (
+          <View
+            accessibilityLabel="In your care team"
+            className="size-9 items-center justify-center rounded-full bg-primary">
+            <Icon as={Check} className="size-4 text-primary-foreground" />
+          </View>
+        ) : (
+          <PressableScale
+            scaleTo={0.9}
+            role="button"
+            disabled={careTeam.adding}
+            accessibilityLabel={`Add ${drName(doctor.name)} to your care team`}
+            onPress={careTeam.onAdd}
+            className="size-9 items-center justify-center rounded-full bg-secondary">
+            {careTeam.adding ? (
+              <ActivityIndicator size="small" />
+            ) : (
+              <Icon as={Plus} className="size-4 text-primary" />
+            )}
+          </PressableScale>
+        )
+      ) : (
+        <Icon as={ChevronRight} className="size-4 text-muted-foreground" />
+      )}
     </PressableScale>
   );
 }

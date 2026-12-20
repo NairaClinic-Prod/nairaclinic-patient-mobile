@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { CircleCheck, CloudOff, ShoppingBag, Wallet } from 'lucide-react-native';
 import * as React from 'react';
 import { ActivityIndicator, View } from 'react-native';
+import { isLiveLabRequest } from '@/features/lab-tests/components/lab-request-card';
 import { OrdersView } from '../components/orders-view';
 import { TodoView } from '../components/todo-view';
 import { useOrdersData } from '../hooks/use-orders';
@@ -19,7 +20,7 @@ type Tab = 'todo' | 'orders';
 export function OrdersScreen() {
   const data = useOrdersData();
   const [tab, setTab] = React.useState<Tab>('todo');
-  const stats = summarize(data);
+  const stats = summarize(data, data.labRequests.filter(isLiveLabRequest).length);
   const { orderId } = useOrderOpener();
   const { requestId } = useRequestOpener();
 

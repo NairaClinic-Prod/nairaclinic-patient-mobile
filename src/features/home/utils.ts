@@ -19,6 +19,12 @@ export function drName(name: string) {
   return `Dr. ${displayName(name).replace(/^dr\.?\s+/i, '')}`;
 }
 
+export function displaySpecialty(raw: string | null | undefined) {
+  if (!raw?.trim()) return 'General practice';
+  const text = raw.trim().replace(/_/g, ' ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 export function initials(name: string) {
   return name
     .replace(/^dr\.?\s+/i, '')

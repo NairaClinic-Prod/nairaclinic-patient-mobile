@@ -84,13 +84,13 @@ export function medicationTag(
     return {
       tone: 'pending',
       label: 'Order in progress',
-      reason: 'An order for this prescription is still open with a pharmacy.',
+      reason: 'An order for these medicines is still open with a pharmacy.',
     };
   if (orders.isDelivered(key))
     return {
       tone: 'inactive',
       label: 'Collected',
-      reason: 'This prescription was already collected, so it can’t be ordered again.',
+      reason: 'These medicines were already collected, so they can’t be ordered again.',
     };
   if (courseEnded(med))
     return {
@@ -108,7 +108,7 @@ export function medicationTag(
     return {
       tone: 'inactive',
       label: 'Not orderable',
-      reason: "It was not added from a prescription, so it can't be ordered here.",
+      reason: "It was not prescribed or added from another clinic, so it can't be ordered here.",
     };
   return { tone: 'info', label: 'Ready to order', reason: 'You can order this medicine now.' };
 }
@@ -134,12 +134,12 @@ export function MedicationRow({
   const delivered = orders.isDelivered(key);
   const blocked = !isOrderable(med) || !windowOpen;
   const deactivatedReason = delivered
-    ? 'This prescription was already collected, so it can’t be ordered again.'
+    ? 'These medicines were already collected, so they can’t be ordered again.'
     : !windowOpen
       ? ORDER_WINDOW_NOTE.medicine
       : ended
         ? 'This course has ended.'
-        : "It was not added from a prescription, so it can't be ordered here.";
+        : "It was not prescribed or added from another clinic, so it can't be ordered here.";
   const deactivated = delivered || blocked;
 
   let actions: React.ReactNode;

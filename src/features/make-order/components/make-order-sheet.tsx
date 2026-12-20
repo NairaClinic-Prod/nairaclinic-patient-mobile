@@ -7,7 +7,8 @@ import { PressableScale } from '@/components/shared/pressable-scale';
 import { Sheet } from '@/components/shared/sheet';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
-import { Lock } from 'lucide-react-native';
+import { Lock, Search } from 'lucide-react-native';
+import { openExternalRecord } from '@/features/care-plan/external-store';
 import { useCarePlan } from '@/features/care-plan/store';
 import { useHomeProfile } from '@/api/home';
 import { messageOf } from '@/features/orders/actions';
@@ -70,7 +71,11 @@ function headingFor(kind: OrderKind | null, stage: Stage) {
   }
   if (kind === 'medication') {
     if (stage === 'pick')
-      return { eyebrow: 'Medicines', title: 'Choose a prescription.', text: undefined };
+      return {
+        eyebrow: 'Make a medicine order',
+        title: 'What would you like to order?',
+        text: 'Choose medicines you still need, or add medicines from another provider here.',
+      };
     if (stage === 'items')
       return { eyebrow: 'Medicines', title: 'Which medicines do you need?', text: undefined };
     if (stage === 'where') {
@@ -83,7 +88,11 @@ function headingFor(kind: OrderKind | null, stage: Stage) {
     return { eyebrow: 'Medicines', title: 'Who has your medicines?', text: undefined };
   }
   if (stage === 'pick')
-    return { eyebrow: 'Lab tests', title: 'Choose a test order.', text: undefined };
+    return {
+      eyebrow: 'Make a lab order',
+      title: 'What would you like to book?',
+      text: 'Choose an order from your doctor, add one from another clinic, or book directly.',
+    };
   if (stage === 'items')
     return { eyebrow: 'Lab tests', title: 'Which tests do you need?', text: undefined };
   if (stage === 'where') {
@@ -260,7 +269,7 @@ export function MakeOrderSheet() {
         }
         setLabs(found.map(toLabOption));
       } else {
-        if (!source) throw new Error('Choose a prescription first.');
+        if (!source) throw new Error('Choose your medicines first.');
         const { state, lga } = matchArea(location);
         const { raw } = await createRequest({
           ...(source.external
@@ -430,8 +439,28 @@ export function MakeOrderSheet() {
   const copy = headingFor(kind, stage);
   const step = STEP_OF[stage];
 
+  // an order from another clinic is added in its own sheet, which carries on to ordering when it is saved
+  const addExternal = (method: 'upload' | 'type') => {
+    const which = lab ? 'test' : 'medication';
+    closeMakeOrder();
+    setTimeout(() => openExternalRecord(which, method, 'order'), 350);
+  };
+
   let footer: React.ReactNode;
-  if (stage === 'items') {
+  if (stage === 'pick' && lab) {
+    footer = (
+      <ActionButton
+        size="md"
+        variant="outline"
+        label="Find a test or package"
+        icon={Search}
+        onPress={() => {
+          closeMakeOrder();
+          router.push('/lab' as never);
+        }}
+      />
+    );
+  } else if (stage === 'items') {
     footer = (
       <View className="gap-3">
         {wanted.length === 0 ? (
@@ -683,6 +712,7 @@ export function MakeOrderSheet() {
             picked={picked}
             onPickSource={(entry) => chooseSource(entry)}
             onPacks={setPacks}
+            onAddExternal={addExternal}
           />
         ) : null}
 

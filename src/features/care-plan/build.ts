@@ -168,8 +168,8 @@ export function buildEncounters(
     const base = {
       id: record.id,
       ref: encounterRef(record.id),
-      title: 'External prescription',
-      heading: 'External prescription',
+      title: 'External medicines',
+      heading: 'External medicines',
       diagnosis: '',
       dateIso,
       // The patient's own record counts from when they added it, not the date on the paper.

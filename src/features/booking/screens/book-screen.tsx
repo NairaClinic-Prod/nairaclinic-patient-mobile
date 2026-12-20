@@ -11,7 +11,7 @@ import { BOOKING_CHOICES, type BookingChoiceKey } from '../constants';
 
 export function BookScreen() {
   const { dashboard } = useHome();
-  const team = dashboard.careTeam.filter((member) => member.bookingSlug);
+  const team = dashboard.careTeam;
 
   const choose = (key: BookingChoiceKey) =>
     router.push(key === 'smart' ? '/book/smart' : '/book/find');
@@ -19,11 +19,9 @@ export function BookScreen() {
   return (
     <SubScreen title="Book an appointment" description="How would you like to find your doctor?">
       <View className="gap-6">
-        {team.length ? (
-          <View className="-mx-6">
-            <CareTeamStrip members={team} />
-          </View>
-        ) : null}
+        <View className="-mx-6">
+          <CareTeamStrip members={team} />
+        </View>
 
         <View className="gap-3">
           {BOOKING_CHOICES.map((choice) => (

@@ -38,6 +38,7 @@ export const BOOKING_CHOICES: {
 
 export const MIN_QUERY = 2;
 export const MAX_PHOTOS = 5;
+export const MAX_DOCUMENTS = 20;
 export const SMART_FEE_NGN = 5000;
 export const SMART_SERVICE_FEE_NGN = 100;
 export const SMART_DURATION_MINS = 30;

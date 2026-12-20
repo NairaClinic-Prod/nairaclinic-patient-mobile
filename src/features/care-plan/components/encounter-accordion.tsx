@@ -307,7 +307,7 @@ export function EncounterAccordion({
                 className="border-t border-border">
                 {tab !== 'test' && encounter.medications.length ? (
                   <SectionCard
-                    title="Prescription"
+                    title="Medicines"
                     count={encounter.medications.length}
                     actions={
                       <>

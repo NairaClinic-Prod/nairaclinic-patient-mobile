@@ -26,7 +26,7 @@ const WORDS = {
     nothing: 'None of your medicines yet',
     leaves: (n: number) => `This offer leaves out ${n} medicines.`,
     excludes: (names: string) => `This offer excludes ${names}.`,
-    partial: 'Compare it as a partial basket, not a full-prescription total.',
+    partial: 'Compare it as a partial basket, not a total for all your medicines.',
   },
   test: {
     noun: 'test',

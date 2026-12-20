@@ -15,6 +15,8 @@ export type ExternalForm = {
   step: ExternalStep;
   kind: ExternalKind;
   method: 'upload' | 'type' | null;
+  // where the flow was started, so Back from its first step returns there
+  from: 'order' | null;
   clinic: string;
   date: string;
   medicines: MedicineForm[];
@@ -55,6 +57,7 @@ const fresh = (kind: ExternalKind): ExternalForm => ({
   step: 'method',
   kind,
   method: null,
+  from: null,
   clinic: '',
   date: todayKey(),
   medicines: [blankMedicine()],
@@ -77,7 +80,17 @@ const store = createStore<ExternalForm>({ ...fresh('medication'), open: false })
 export const useExternalForm = store.useValue;
 export const getExternalForm = store.get;
 
-export const openExternalRecord = (kind: ExternalKind) => store.set(fresh(kind));
+// With a method the flow skips the "how would you like to add it" step, as the order popups on the website do.
+export const openExternalRecord = (
+  kind: ExternalKind,
+  method?: 'upload' | 'type',
+  from: 'order' | null = null
+) =>
+  store.set({
+    ...fresh(kind),
+    from,
+    ...(method ? { method, step: method === 'upload' ? ('upload' as const) : ('review' as const) } : {}),
+  });
 export const closeExternalRecord = () => store.set((form) => ({ ...form, open: false }));
 export const patchExternal = (patch: Partial<ExternalForm>) =>
   store.set((form) => ({ ...form, ...patch }));

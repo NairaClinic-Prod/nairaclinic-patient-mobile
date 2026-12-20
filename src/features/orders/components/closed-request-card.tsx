@@ -35,7 +35,7 @@ export function ClosedRequestCard({ request, onOpen, onReorder }: ClosedRequestC
       <View className="border-border gap-3 border-t pt-3">
         <Text className="text-muted-foreground text-[13px] leading-5">
           {expired
-            ? "This prescription is past its order window (1 month after it was prescribed or added), so it can't be ordered any more."
+            ? "These medicines are past their order window (1 month after they were prescribed or added), so they can't be ordered any more."
             : timedOut
               ? 'No pharmacy replied in time, so this request closed. Tap Reorder to send it again.'
               : 'You cancelled this request. Tap Reorder to send it again.'}

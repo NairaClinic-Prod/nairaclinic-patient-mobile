@@ -10,6 +10,7 @@ import { attempt } from '../actions';
 import { ActionButton } from '@/components/shared/action-button';
 import { Sheet } from '@/components/shared/sheet';
 import { SectionHeader } from '@/components/shared/section-header';
+import { SegmentedControl } from '@/components/shared/segmented-control';
 import { StatusPill } from '@/components/shared/status-pill';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
@@ -17,16 +18,15 @@ import {
   Building2,
   CalendarCheck,
   CalendarPlus,
-  ChevronRight,
   ExternalLink,
-  FlaskConical,
   House,
 } from 'lucide-react-native';
 import * as React from 'react';
-import { Alert, Linking, Pressable, View } from 'react-native';
+import { Alert, Linking, View } from 'react-native';
 import { BOOKING_STATUS, LABS_SHOWN } from '../constants';
+import { LabBookingCard } from './lab-booking-card';
 import type { LabBooking } from '../types';
-import { formatDay, formatNaira, formatWhen } from '../utils';
+import { formatDay, formatNaira, formatWhen, isUpcomingLab, labWhenText } from '../utils';
 
 const EMPTY_TEXT =
   'Tests you book from a consultation appear here, with results once the laboratory releases them.';
@@ -37,6 +37,8 @@ type LabBookingsSectionProps = {
   action?: string;
   limit?: number;
   onViewAll?: () => void;
+  // splits the list into "Upcoming & in progress" and "Results & history", with no heading
+  tabs?: boolean;
 };
 
 export function LabBookingsSection({
@@ -45,53 +47,48 @@ export function LabBookingsSection({
   action = 'Book or view all',
   limit = LABS_SHOWN,
   onViewAll,
+  tabs = false,
 }: LabBookingsSectionProps) {
   const [open, setOpen] = React.useState<LabBooking | null>(null);
+  const [tab, setTab] = React.useState<'upcoming' | 'history'>('upcoming');
   // An unpaid booking only stays useful while its slot (or walk-in window) is still ahead.
-  const list = bookings
-    .filter(
-      (booking) =>
-        booking.status !== 'pending_payment' ||
-        new Date(booking.walkIn ? booking.slotEnd : booking.slotStart).getTime() > Date.now()
-    )
-    .slice(0, limit);
+  const shown = bookings.filter(
+    (booking) =>
+      booking.status !== 'pending_payment' ||
+      new Date(booking.walkIn ? booking.slotEnd : booking.slotStart).getTime() > Date.now()
+  );
+  const upcoming = shown.filter(isUpcomingLab);
+  const history = shown.filter((booking) => !isUpcomingLab(booking));
+  const list = (tabs ? (tab === 'upcoming' ? upcoming : history) : shown).slice(0, limit);
+  const empty = tabs
+    ? tab === 'upcoming'
+      ? 'No upcoming lab bookings. Choose a package or order a test to book one.'
+      : 'Finished and cancelled bookings appear here, with their results.'
+    : EMPTY_TEXT;
 
   return (
     <View className="gap-3">
-      <SectionHeaderInline title={title} action={action} onViewAll={onViewAll} />
+      {tabs ? (
+        <SegmentedControl
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: 'upcoming', label: 'Upcoming & in progress', count: upcoming.length },
+            { value: 'history', label: 'Results & history', count: history.length },
+          ]}
+        />
+      ) : (
+        <SectionHeaderInline title={title} action={action} onViewAll={onViewAll} />
+      )}
       {list.length ? (
-        <View className="bg-card overflow-hidden rounded-2xl">
-          {list.map((booking, index) => (
-            <Pressable
-              key={booking.id}
-              role="button"
-              onPress={() => setOpen(booking)}
-              className={`border-border flex-row items-center gap-3 px-3.5 py-3 active:opacity-70 ${
-                index < list.length - 1 ? 'border-b' : ''
-              }`}>
-              <View className="bg-secondary size-10 items-center justify-center rounded-full">
-                <Icon as={FlaskConical} className="text-primary size-4.5" />
-              </View>
-              <View className="min-w-0 flex-1 gap-1">
-                <Text className="text-[13px] leading-4.5 font-bold">
-                  {booking.items.map((item) => item.name).join(', ')}
-                </Text>
-                <Text className="text-muted-foreground text-[11px] leading-4">
-                  {`${booking.labName} · ${bookingWhen(booking)} · ${booking.reference}`}
-                </Text>
-                <StatusPill tone={BOOKING_STATUS[booking.status].tone}>
-                  {BOOKING_STATUS[booking.status].label}
-                </StatusPill>
-              </View>
-              <Icon as={ChevronRight} className="text-muted-foreground size-4" />
-            </Pressable>
+        <View className="gap-4">
+          {list.map((booking) => (
+            <LabBookingCard key={booking.id} booking={booking} onOpen={setOpen} />
           ))}
         </View>
       ) : (
         <View className="border-border rounded-2xl border border-dashed px-4 py-6">
-          <Text className="text-muted-foreground text-center text-xs leading-4.5">
-            {EMPTY_TEXT}
-          </Text>
+          <Text className="text-muted-foreground text-center text-xs leading-4.5">{empty}</Text>
         </View>
       )}
       <LabBookingSheet booking={open} onClose={() => setOpen(null)} />
@@ -233,7 +230,7 @@ export function LabBookingSheet({
                 className="text-muted-foreground size-4"
               />
               <Text className="text-muted-foreground flex-1 text-xs leading-4.5">
-                {`${bookingWhen(booking)} · ${
+                {`${labWhenText(booking)} · ${
                   booking.collection === 'home' ? 'Sample collected at home' : booking.address
                 }`}
               </Text>
@@ -412,11 +409,4 @@ export function OpenedLabBookingSheet() {
       onClose={closeLabBooking}
     />
   );
-}
-
-// a walk-in lab visit has no set time, only the last day to come in
-function bookingWhen(booking: LabBooking) {
-  return booking.walkIn
-    ? `Walk in until ${new Date(booking.slotEnd).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Africa/Lagos' })}`
-    : formatWhen(booking.slotStart);
 }

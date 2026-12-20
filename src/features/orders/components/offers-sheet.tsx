@@ -577,7 +577,7 @@ export function OffersSheet({
                 : request.status === 'cancelled'
                   ? 'You cancelled this request. Tap Reorder to send it again.'
                   : request.status === 'expired'
-                    ? 'This prescription is past its order window (1 month after it was prescribed or added).'
+                    ? 'These medicines are past their order window (1 month after they were prescribed or added).'
                     : closed
                       ? 'This request is closed.'
                       : request.expiresAt

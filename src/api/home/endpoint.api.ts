@@ -22,6 +22,9 @@ export const homeApi = {
     });
   },
   removePhoto: () => request<{ profilePhotoUrl: null }>('/patient/me/photo', { method: 'DELETE' }),
+  // Puts a doctor on the patient's care team. The server answers with the whole team.
+  addToCareTeam: (doctorUserId: string) =>
+    request<{ careTeam: unknown[] }>('/patient/me/care-team', { body: { doctorUserId } }),
   referralLink: () => request<ReferralLinkResponse>('/patient/me/referral-link', { body: {} }),
   notifications: () =>
     request<NotificationsResponse>('/notifications/me?unreadOnly=true&limit=100'),

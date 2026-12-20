@@ -69,8 +69,9 @@ export function SegmentedControl<T extends string>({
             }}
             className="flex-1 flex-row items-center justify-center gap-1.5">
             <Text
+              numberOfLines={1}
               className={cn(
-                'text-xs font-bold',
+                'shrink text-xs font-bold',
                 selected ? 'text-foreground' : 'text-muted-foreground'
               )}>
               {option.label}

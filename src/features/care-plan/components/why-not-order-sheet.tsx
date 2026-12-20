@@ -42,7 +42,7 @@ export function WhyNotOrderSheet() {
         <Text className="min-w-0 flex-1 text-[13px] leading-5 text-warning">
           {item === 'test'
             ? 'If you need new tests, consult a doctor and they can request them for you.'
-            : 'If you need a new prescription, consult a doctor and they can prescribe it for you.'}
+            : 'If you need this medicine again, consult a doctor and they can prescribe it for you.'}
         </Text>
       </View>
     </Sheet>

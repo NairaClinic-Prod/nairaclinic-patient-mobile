@@ -23,7 +23,7 @@ import { useRenderLimit } from '@/hooks/use-render-limit';
 
 const EMPTY: Record<Exclude<CarePlanTab, 'all'>, string> = {
   test: 'No lab orders on record.',
-  medication: 'No prescriptions on record.',
+  medication: 'No medicines on record.',
   referral: 'No referrals on record.',
 };
 

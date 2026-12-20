@@ -102,12 +102,15 @@ export type BookingProfile = {
 
 export type BookingPhoto = { uri: string; name: string; type: string };
 
+export type BookingDocument = { uri: string; name: string; type: string };
+
 export type BookingRequest = {
   type: 'video' | 'audio';
   durationMins: number;
   reason: string;
   symptoms: string;
   photos: BookingPhoto[];
+  documents?: BookingDocument[];
   identity: { name: string; age: string; sex: string };
   // a doctor's referral this visit is for; the reason and specialist come from it
   referralId?: string;

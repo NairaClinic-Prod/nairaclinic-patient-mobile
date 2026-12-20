@@ -194,7 +194,7 @@ export async function recordPayload(): Promise<MedicalRecordBody> {
       heading: 'Records you added',
       lines: store.externals.map(
         (record) =>
-          `${when(record.date)} · ${record.kind === 'medication' ? 'Prescription' : 'Test request'}${
+          `${when(record.date)} · ${record.kind === 'medication' ? 'Medicines' : 'Test request'}${
             record.clinic ? ` from ${record.clinic}` : ''
           }: ${record.items.map((item) => item.name).join(', ')}`
       ),

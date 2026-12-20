@@ -48,7 +48,7 @@ function defaultTimes(count: number): string[] {
 
 const sourceLine = (encounter: Encounter) =>
   encounter.external
-    ? `External prescription · ${encounter.clinic || 'External prescriber'} · ${formatDate(encounter.dateIso)}`
+    ? `External medicines · ${encounter.clinic || 'External prescriber'} · ${formatDate(encounter.dateIso)}`
     : `Consultation #${encounter.ref} · ${encounter.doctor} · ${formatDate(encounter.dateIso)}`;
 
 export function draftFromMedication(med: CareMedication, encounter: Encounter): ReminderDraft {

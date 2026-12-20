@@ -49,7 +49,7 @@ export function LabTestsView() {
 
   const bookingContent = (
     <View className="gap-7">
-      <LabBookingsSection bookings={labBookings} title="My lab bookings" limit={20} />
+      <LabBookingsSection bookings={labBookings} limit={50} tabs />
 
       <View className="gap-4">
         <Text className="text-base font-extrabold">Price requests</Text>

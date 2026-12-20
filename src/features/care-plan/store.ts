@@ -116,7 +116,7 @@ export function addTodo(title: string, note: string) {
 export function askOwned(med: CareMedication) {
   Alert.alert(
     `You already have ${med.name}?`,
-    'This can’t be undone. Once you mark it as owned, it can’t be ordered again from this prescription. A new prescription is needed to order it again.',
+    'This can’t be undone. Once you mark it as owned, it can’t be ordered again unless your doctor gives you new medicines.',
     [
       { text: 'Not yet', style: 'cancel' },
       {

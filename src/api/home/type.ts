@@ -37,6 +37,7 @@ export type DashboardReferral = {
   doctorUserId: string | null;
   doctorName: string | null;
   doctorSlug: string | null;
+  doctorPhotoUrl?: string | null;
 };
 
 export type DashboardResponse = {

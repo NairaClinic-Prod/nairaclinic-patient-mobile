@@ -1,14 +1,14 @@
 export const CARE_PLAN_TABS = [
   { value: 'all', label: 'All' },
-  { value: 'medication', label: 'Prescriptions' },
+  { value: 'medication', label: 'Medicines' },
   { value: 'test', label: 'Test' },
   { value: 'referral', label: 'Referral' },
 ] as const;
 
 export const TEST_NOTE = 'Ask your laboratory about preparation and bring the test order.';
 export const OWNED_NOTE =
-  'Ordering is complete for this prescription. A new prescription is needed to order this medicine again.';
-export const DEFAULT_MED_NOTE = 'Use only as directed in your prescription.';
+  'Ordering is complete for these medicines. A new order from your doctor is needed to order this medicine again.';
+export const DEFAULT_MED_NOTE = 'Use only as directed.';
 
 export const ISSUED_BY = {
   all: 'By',
@@ -35,9 +35,9 @@ export const EXTERNAL_NEXT = {
     },
     {
       value: 'save',
-      title: 'Just save the prescription',
+      title: 'Just save the medicines',
       description: 'Come back to order or set reminders later.',
-      cta: 'Save prescription',
+      cta: 'Save medicines',
     },
   ],
   test: [
@@ -64,18 +64,18 @@ export const EXTERNAL_NEXT = {
 
 export const EXTERNAL_CONFIRM = {
   medication:
-    'I checked the medicine names, strengths, doses, frequency and duration against my prescription.',
+    'I checked the medicine names, strengths, doses, frequency and duration against my medicine list.',
   test: 'I checked the test names against my test order.',
 } as const;
 
 export const IRREVERSIBLE_NOTE =
-  'Once a medicine is ordered or marked as already owned, it cannot be ordered again from this prescription. A new prescription is needed for another course.';
+  'Once a medicine is ordered or marked as already owned, it cannot be ordered again. Another course needs new medicines from your doctor.';
 
 export const EXTERNAL_SUMMARY = {
   medication: {
     order: "You're asking for a pharmacy price on every medicine listed.",
     have: "You're confirming that you already have every medicine listed.",
-    save: "You're saving this prescription to come back to later.",
+    save: "You're saving these medicines to come back to later.",
   },
   test: {
     order: "You're asking for a laboratory order for every test listed.",

@@ -135,6 +135,9 @@ export type LabBooking = {
   reference: string;
   status: LabBookingStatus;
   consultationId: string | null;
+  // where the booking came from, so the card can say so
+  source: 'package' | 'single' | 'consultation' | 'upload';
+  packageName: string | null;
   labName: string;
   branchName: string;
   address: string;

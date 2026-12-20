@@ -11,6 +11,7 @@ import { CloudOff, SearchX } from 'lucide-react-native';
 import * as React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { DoctorCard } from '../components/doctor-card';
+import { useCareTeamAdd } from '../hooks/use-care-team-add';
 import { MIN_QUERY } from '../constants';
 import { slugFromLink } from '../utils';
 import type { DoctorSummary } from '../types';
@@ -29,6 +30,7 @@ export function FindDoctorScreen() {
   const [mode, setMode] = React.useState<Mode>('name');
   const [name, setName] = React.useState('');
   const [link, setLink] = React.useState('');
+  const team = useCareTeamAdd();
 
   const query = name.trim();
   const slug = slugFromLink(link);
@@ -48,11 +50,13 @@ export function FindDoctorScreen() {
           doctor.bookingSlug
             ? [
                 {
+                  userId: doctor.userId,
                   slug: doctor.bookingSlug,
                   name: doctor.name,
                   specialty: doctor.specialty?.replace(/_/g, ' ') || 'General practice',
                   languages: doctor.languages,
                   isOnline: doctor.isOnline,
+                  photoUrl: doctor.photoUrl ?? null,
                 },
               ]
             : []
@@ -134,7 +138,20 @@ export function FindDoctorScreen() {
         ) : results.length ? (
           <View className="gap-3">
             {results.map((doctor) => (
-              <DoctorCard key={doctor.slug} doctor={doctor} onPress={() => open(doctor.slug)} />
+              <DoctorCard
+                key={doctor.slug}
+                doctor={doctor}
+                onPress={() => open(doctor.slug)}
+                careTeam={
+                  doctor.userId && team.ready
+                    ? {
+                        added: team.isAdded(doctor.userId),
+                        adding: team.isAdding(doctor.userId),
+                        onAdd: () => team.add({ userId: doctor.userId!, name: doctor.name }),
+                      }
+                    : undefined
+                }
+              />
             ))}
           </View>
         ) : (

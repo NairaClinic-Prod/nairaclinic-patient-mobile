@@ -34,7 +34,7 @@ export function AddFromClinicSheet({ open, onClose, onPick }: AddFromClinicSheet
         },
         {
           key: 'medication',
-          title: 'Prescription · Medicines',
+          title: 'Medicines',
           description: 'Medicines prescribed outside NairaClinic',
           icon: Pill,
         },

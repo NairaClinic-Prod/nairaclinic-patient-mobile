@@ -24,6 +24,7 @@ import * as Haptics from 'expo-haptics';
 import {
   Camera,
   Check,
+  ChevronRight,
   CircleCheck,
   FileText,
   Folder,
@@ -161,13 +162,42 @@ function MedicineNamesInput({
   );
 }
 
+function UploadOption({
+  icon,
+  title,
+  description,
+  onPress,
+}: {
+  icon: React.ComponentProps<typeof Icon>['as'];
+  title: string;
+  description: string;
+  onPress: () => void;
+}) {
+  return (
+    <PressableScale
+      scaleTo={0.985}
+      role="button"
+      onPress={onPress}
+      className="flex-row items-center gap-3.5 rounded-2xl border border-border bg-card p-3.5">
+      <View className="size-11 items-center justify-center rounded-xl bg-secondary">
+        <Icon as={icon} className="size-5 text-primary" />
+      </View>
+      <View className="min-w-0 flex-1 gap-0.5">
+        <Text className="text-[15px] font-bold">{title}</Text>
+        <Text className="text-xs leading-4.5 text-muted-foreground">{description}</Text>
+      </View>
+      <Icon as={ChevronRight} className="size-4 text-muted-foreground" />
+    </PressableScale>
+  );
+}
+
 // Adds a prescription or test request from another clinic: choose how, check the details, then say what to do next.
 export function ExternalRecordSheet() {
   const form = useExternalForm();
   const extract = useExtractPrescription();
   const save = useSaveExternalRecord();
   const isTest = form.kind === 'test';
-  const what = isTest ? 'test request' : 'prescription';
+  const what = isTest ? 'test request' : 'medicine list';
   const rows = isTest ? form.tests : form.medicines;
   const [picked, setPicked] = React.useState<number | null>(null);
   const [problem, setProblem] = React.useState<string | null>(null);
@@ -266,6 +296,13 @@ export function ExternalRecordSheet() {
     const file = result.files[0];
     if (file) await read(file, append);
   }
+
+  // Back from the first step returns to the order sheet this flow was started from.
+  const backToOrder = () => {
+    closeExternalRecord();
+    setTimeout(() => openMakeOrder({ kind: isTest ? 'lab' : 'medication' }), 350);
+  };
+  const stepBack = () => (form.from === 'order' ? backToOrder() : patchExternal({ step: 'method' }));
 
   const setMedicineNames = (names: string[]) =>
     patchExternal({
@@ -375,13 +412,13 @@ export function ExternalRecordSheet() {
       step: 'done',
       doneText: isTest
         ? 'Test order saved. You can find it in Health records and To-do.'
-        : 'Prescription saved. You can find it in Health records and To-do.',
+        : 'Medicines saved. You can find them in Health records and To-do.',
     });
   }
 
   const eyebrow = isTest
     ? 'Add a test request from another clinic'
-    : 'Add a prescription from another clinic';
+    : 'Add medicines from another clinic';
   const options = EXTERNAL_NEXT[form.kind];
   const clinic = form.clinic.trim() || 'an external prescriber';
 
@@ -405,7 +442,7 @@ export function ExternalRecordSheet() {
         : form.step === 'review'
           ? `Copy the details from your ${what}. If anything is unclear, check with your prescriber or pharmacist.`
           : form.step === 'next'
-            ? `${plural(rows.length, isTest ? 'test' : 'medicine')} from ${clinic}. Your ${isTest ? 'order' : 'prescription'} will be saved to Health records and To-do.`
+            ? `${plural(rows.length, isTest ? 'test' : 'medicine')} from ${clinic}. Your ${isTest ? 'order' : 'medicines'} will be saved to Health records and To-do.`
             : undefined;
 
   const small = form.step === 'method' || form.step === 'upload' || form.step === 'done';
@@ -419,7 +456,7 @@ export function ExternalRecordSheet() {
           label="Back"
           variant="outline"
           className="flex-1"
-          onPress={() => patchExternal({ step: form.method === 'upload' ? 'upload' : 'method' })}
+          onPress={() => (form.method === 'upload' ? patchExternal({ step: 'upload' }) : stepBack())}
         />
         <ActionButton
           size="md"
@@ -430,6 +467,8 @@ export function ExternalRecordSheet() {
         />
       </View>
     );
+  } else if (form.step === 'upload') {
+    footer = <ActionButton size="md" label="Back" variant="outline" onPress={stepBack} />;
   } else if (form.step === 'next') {
     footer = (
       <View className="gap-2">
@@ -483,7 +522,7 @@ export function ExternalRecordSheet() {
             },
             {
               key: 'type',
-              title: isTest ? 'Type test details' : 'Type prescription details',
+              title: isTest ? 'Type test details' : 'Type medicine details',
               description: 'No photo or file needed.',
               icon: FileText,
             },
@@ -497,29 +536,32 @@ export function ExternalRecordSheet() {
 
       {form.step === 'upload' ? (
         <>
-          <View className="flex-row flex-wrap gap-2">
-            <ActionButton
-              label="Choose a file"
-              icon={Folder}
-              variant="outline"
-              onPress={() => choose('files')}
-            />
-            <ActionButton
-              label="Photo library"
-              icon={ImageIcon}
-              variant="outline"
-              onPress={() => choose('library')}
-            />
-            <ActionButton
-              label="Take a photo"
+          <View className="gap-2.5">
+            <UploadOption
               icon={Camera}
-              variant="outline"
+              title="Take a photo"
+              description={`Use your camera on the ${what}.`}
               onPress={() => choose('camera')}
             />
+            <UploadOption
+              icon={ImageIcon}
+              title="Photo library"
+              description="Pick a picture you already took."
+              onPress={() => choose('library')}
+            />
+            <UploadOption
+              icon={Folder}
+              title="Choose a file"
+              description="A PDF or image saved on your phone."
+              onPress={() => choose('files')}
+            />
           </View>
-          <Text className="text-xs leading-4.5 text-muted-foreground">
-            PDF, JPG, PNG or HEIC, up to 10 MB.
-          </Text>
+          <View className="flex-row items-center gap-2">
+            <Icon as={ShieldCheck} className="size-3.5 text-muted-foreground" />
+            <Text className="flex-1 text-xs leading-4.5 text-muted-foreground">
+              PDF, JPG, PNG or HEIC, up to 10 MB.
+            </Text>
+          </View>
           {problem ? <Text className="text-xs text-destructive">{problem}</Text> : null}
         </>
       ) : null}
@@ -784,7 +826,7 @@ export function ExternalRecordSheet() {
           <Check1
             checked={form.declared}
             onToggle={() => patchExternal({ declared: !form.declared })}>
-            {`This is ${isTest ? 'an order' : 'a prescription'} issued to me, and I have checked the details. Orders are subject to ${isTest ? 'laboratory' : 'pharmacy'} verification.`}
+            {`This is ${isTest ? 'an order' : 'a medicine list'} issued to me, and I have checked the details. Orders are subject to ${isTest ? 'laboratory' : 'pharmacy'} verification.`}
           </Check1>
           {!isTest ? (
             <View className="flex-row gap-2.5 rounded-2xl bg-secondary/50 p-3.5">

@@ -140,7 +140,7 @@ export function TodoView({ onAddExternal }: TodoViewProps) {
                   </Text>
                 </View>
                 {meds.length ? (
-                  <SectionCard title="Prescription" count={meds.length}>
+                  <SectionCard title="Medicines" count={meds.length}>
                     {meds.map((med) => (
                       <MedicationRow
                         key={med.id}

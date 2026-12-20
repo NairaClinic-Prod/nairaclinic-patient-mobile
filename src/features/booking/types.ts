@@ -24,10 +24,12 @@ export type PayChoice = 'wallet' | 'card' | 'paystack';
 
 // What the doctor cards need, so a search result and a full profile look the same.
 export type DoctorSummary = {
+  userId?: string;
   slug: string;
   name: string;
   specialty: string;
   languages: string[];
   rating?: number | null;
   isOnline?: boolean;
+  photoUrl?: string | null;
 };

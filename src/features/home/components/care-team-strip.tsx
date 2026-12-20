@@ -8,7 +8,7 @@ import { CalendarPlus, Plus } from 'lucide-react-native';
 import { router } from 'expo-router';
 import { Image, View } from 'react-native';
 import type { CareTeamDoctor } from '../types';
-import { drName, initials } from '../utils';
+import { displaySpecialty, drName, initials } from '../utils';
 
 type CareTeamStripProps = {
   members: CareTeamDoctor[];
@@ -18,6 +18,8 @@ type CareTeamStripProps = {
 };
 
 const IN_PERSON_CARD_ID = 'nairaclinic:in-person';
+
+const NAIRACLINIC_LOGO = require('@assets/images/logo.png');
 
 // NairaClinic cards book through a request: the general doctor starts a new one, a plan specialist
 // starts one for that specialty, and the home visit card books a visit
@@ -42,7 +44,7 @@ export function CareTeamStrip({
 }: CareTeamStripProps) {
   return (
     <View className="gap-3">
-      <SectionHeader title="Your care team" action="See all" onActionPress={onSeeAll} />
+      <SectionHeader title="Your care team" action="View all" onActionPress={onSeeAll} />
       <HScroll>
         {members.map((member) => (
           <View
@@ -53,7 +55,13 @@ export function CareTeamStrip({
               role="button"
               onPress={() => onSelect?.(member)}
               className="flex-1 items-center justify-center gap-2 rounded-xl bg-secondary/40 p-2.5">
-              {member.photoUrl ? (
+              {member.kind || member.doctorUserId.startsWith('nairaclinic') ? (
+                <Image
+                  source={NAIRACLINIC_LOGO}
+                  className="size-12 rounded-full"
+                  resizeMode="cover"
+                />
+              ) : member.photoUrl ? (
                 <Image source={{ uri: member.photoUrl }} className="size-12 rounded-full" />
               ) : (
                 <View className="size-12 items-center justify-center rounded-full bg-secondary">
@@ -69,7 +77,7 @@ export function CareTeamStrip({
               </View>
               <View className="h-4 justify-center">
                 <Text className="text-center text-[11px] text-muted-foreground" numberOfLines={1}>
-                  {member.specialty ?? ' '}
+                  {member.kind === 'nairaclinic' ? 'NairaClinic' : displaySpecialty(member.specialty)}
                 </Text>
               </View>
             </PressableScale>

@@ -1,6 +1,7 @@
 import '@/global.css';
 
 import { queryClient } from '@/api/query-client';
+import { ToastHost } from '@/components/shared/toast-host';
 import { BiometricsOfferSheet } from '@/features/auth/components/biometrics-offer-sheet';
 import { SignOutSheet } from '@/features/auth/components/sign-out-sheet';
 import { SessionGate } from '@/features/auth/components/session-gate';
@@ -66,6 +67,7 @@ export default function RootLayout() {
             <BiometricsOfferSheet />
             <SignOutSheet />
             <PortalHost />
+            <ToastHost />
           </ThemeProvider>
         </BottomSheetModalProvider>
         <SessionGate />

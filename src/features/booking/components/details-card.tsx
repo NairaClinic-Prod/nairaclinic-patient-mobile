@@ -4,13 +4,15 @@ import { TextField } from '@/components/shared/text-field';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
+import * as DocumentPicker from 'expo-document-picker';
 import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
-import { Check, ChevronDown, ImagePlus, X } from 'lucide-react-native';
+import { Check, ChevronDown, FileText, ImagePlus, X } from 'lucide-react-native';
 import * as React from 'react';
 import { Image, Pressable, View } from 'react-native';
-import { MAX_PHOTOS, REASON_OPTIONS } from '../constants';
+import { MAX_DOCUMENTS, MAX_PHOTOS, REASON_OPTIONS } from '../constants';
 import type { BookingIdentity } from '../identity';
+import type { LocalDocument } from '../book';
 
 type DetailsCardProps = {
   identity: BookingIdentity;
@@ -22,6 +24,8 @@ type DetailsCardProps = {
   onSymptoms: (value: string) => void;
   photos: string[];
   onPhotos: (value: string[]) => void;
+  documents: LocalDocument[];
+  onDocuments: (value: LocalDocument[]) => void;
 };
 
 function ReasonField({
@@ -120,7 +124,8 @@ function PhotoPicker({
         <Text className="text-xs font-normal text-muted-foreground">(optional)</Text>
       </Text>
       <Text className="text-xs leading-4.5 text-muted-foreground">
-        Add clear photos of anything visible, like a rash or swelling.
+        Upload clear photos of any visible symptoms (e.g. rash, swelling, test result, current
+        drug). Ensure good lighting and focus. Min 640x480 px recommended.
       </Text>
       <View className="flex-row flex-wrap gap-2.5">
         {photos.map((uri) => (
@@ -152,6 +157,100 @@ function PhotoPicker({
   );
 }
 
+function DocumentPickerField({
+  documents,
+  onChange,
+}: {
+  documents: LocalDocument[];
+  onChange: (value: LocalDocument[]) => void;
+}) {
+  const [error, setError] = React.useState<string | null>(null);
+
+  async function add() {
+    setError(null);
+    const result = await DocumentPicker.getDocumentAsync({
+      type: [
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'image/jpeg',
+        'image/png',
+        'image/heic',
+        'image/heif',
+        'image/webp',
+      ],
+      multiple: true,
+      copyToCacheDirectory: true,
+    });
+    if (result.canceled) return;
+    const overLimit = result.assets.find((asset) => (asset.size ?? 0) > 20 * 1024 * 1024);
+    if (overLimit) {
+      setError(`${overLimit.name} is over 20MB.`);
+      return;
+    }
+    const picked: LocalDocument[] = result.assets.map((asset) => ({
+      uri: asset.uri,
+      name: asset.name,
+      type: asset.mimeType ?? null,
+    }));
+    onChange([...documents, ...picked].slice(0, MAX_DOCUMENTS));
+  }
+
+  return (
+    <View className="gap-2">
+      <Text className="text-xs font-semibold text-muted-foreground">
+        {'Documents '}
+        <Text className="text-xs font-normal text-muted-foreground">(optional)</Text>
+      </Text>
+      <Text className="text-xs leading-4.5 text-muted-foreground">
+        Upload relevant documents such as lab results, prescriptions, or medical reports. PDF, Word,
+        or image files up to 10MB each.
+      </Text>
+      {error ? (
+        <Text role="alert" className="text-xs text-destructive">
+          {error}
+        </Text>
+      ) : null}
+      {documents.length ? (
+        <View className="gap-2">
+          {documents.map((doc) => (
+            <View
+              key={`${doc.uri}-${doc.name}`}
+              className="flex-row items-center justify-between gap-2 rounded-xl bg-muted px-3 py-2.5">
+              <View className="min-w-0 flex-1 flex-row items-center gap-2">
+                <Icon as={FileText} className="size-4 shrink-0 text-primary" />
+                <Text className="min-w-0 flex-1 text-xs font-medium" numberOfLines={1}>
+                  {doc.name}
+                </Text>
+              </View>
+              <Pressable
+                role="button"
+                accessibilityLabel={`Remove ${doc.name}`}
+                hitSlop={6}
+                onPress={() => onChange(documents.filter((item) => item.uri !== doc.uri))}
+                className="size-6 items-center justify-center rounded-full bg-black/10">
+                <Icon as={X} className="size-3 text-foreground" />
+              </Pressable>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {documents.length < MAX_DOCUMENTS ? (
+        <PressableScale
+          scaleTo={0.98}
+          role="button"
+          accessibilityLabel={documents.length > 0 ? 'Add more documents' : 'Choose documents'}
+          onPress={add}
+          className="h-11 items-center justify-center rounded-2xl border border-border bg-card px-4">
+          <Text className="text-[13px] font-semibold text-foreground">
+            {documents.length > 0 ? 'Add more documents' : 'Choose documents'}
+          </Text>
+        </PressableScale>
+      ) : null}
+    </View>
+  );
+}
+
 export function DetailsCard({
   identity,
   reason,
@@ -161,6 +260,8 @@ export function DetailsCard({
   onSymptoms,
   photos,
   onPhotos,
+  documents,
+  onDocuments,
 }: DetailsCardProps) {
   return (
     <View className="gap-4 rounded-2xl bg-card p-4">
@@ -181,6 +282,7 @@ export function DetailsCard({
         maxLength={1000}
       />
       <PhotoPicker photos={photos} onChange={onPhotos} />
+      <DocumentPickerField documents={documents} onChange={onDocuments} />
     </View>
   );
 }

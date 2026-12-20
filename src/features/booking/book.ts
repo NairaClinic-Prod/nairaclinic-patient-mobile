@@ -1,5 +1,6 @@
 import {
   bookingApi,
+  type BookingDocument,
   type BookingPhoto,
   type DoctorBooking,
   type SmartBooking,
@@ -41,6 +42,31 @@ export function toPhotos(uris: string[]): BookingPhoto[] {
       uri,
       name: `symptom-${index + 1}.${ext === 'jpeg' ? 'jpg' : ext}`,
       type: MIME[ext] ?? 'image/jpeg',
+    };
+  });
+}
+
+const DOC_MIME: Record<string, string> = {
+  pdf: 'application/pdf',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  heic: 'image/heic',
+  heif: 'image/heif',
+  webp: 'image/webp',
+};
+
+export type LocalDocument = { uri: string; name: string; type?: string | null };
+
+export function toDocuments(docs: LocalDocument[]): BookingDocument[] {
+  return docs.map((doc) => {
+    const ext = doc.name.split('.').pop()?.toLowerCase() ?? 'pdf';
+    return {
+      uri: doc.uri,
+      name: doc.name,
+      type: doc.type || DOC_MIME[ext] || 'application/octet-stream',
     };
   });
 }

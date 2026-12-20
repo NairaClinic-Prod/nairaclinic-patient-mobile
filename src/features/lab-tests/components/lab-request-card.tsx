@@ -5,6 +5,7 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { MEDICINES_SHOWN } from '@/features/orders/constants';
 import { formatDay, formatWhen, plural } from '@/features/orders/utils';
+import { labRequestStatus } from '../request-status';
 import { Building2, ChevronDown, FlaskConical, House, Lock } from 'lucide-react-native';
 import * as React from 'react';
 import { Pressable, View } from 'react-native';
@@ -26,6 +27,7 @@ export function LabRequestCard({
   const [expanded, setExpanded] = React.useState(false);
   const [confirming, setConfirming] = React.useState(false);
   const replies = request.replies.length;
+  const status = labRequestStatus(request);
   const shown = expanded ? request.tests : request.tests.slice(0, MEDICINES_SHOWN);
   const note = replies
     ? `${replies === 1 ? 'A laboratory' : `${replies} laboratories`} replied · choose one`
@@ -45,9 +47,7 @@ export function LabRequestCard({
           <Text className="text-muted-foreground text-xs">{`Requested ${formatWhen(request.createdAt)}`}</Text>
         ) : null}
       </View>
-      <StatusPill tone={replies ? 'pending' : 'info'}>
-        {replies ? plural(replies, 'offer') : 'Waiting for offers'}
-      </StatusPill>
+      <StatusPill tone={status.tone}>{status.text}</StatusPill>
       <View className="gap-1.5">
         <Text className="text-[13px] leading-5">
           {`${shown.join(' · ')}${!expanded && request.tests.length > MEDICINES_SHOWN ? ' …' : ''}`}

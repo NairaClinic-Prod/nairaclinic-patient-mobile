@@ -269,6 +269,8 @@ export type RawBooking = {
   id: string;
   reference: string;
   consultationId?: string | null;
+  source?: 'package' | 'single' | 'consultation' | 'upload';
+  packageName?: string | null;
   status:
     | 'pending_payment'
     | 'booked'

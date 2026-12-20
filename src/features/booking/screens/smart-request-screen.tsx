@@ -13,7 +13,15 @@ import { isLocationComplete, toDeliveryLocation } from '@/features/make-order/lo
 import { EMPTY_LOCATION, type LocationDraft } from '@/features/make-order/types';
 import { useLocalSearchParams } from 'expo-router';
 import { Pressable } from 'react-native';
-import { bookingMessage, payForBooking, payWithPlan, sendSmartRequest, toPhotos } from '../book';
+import {
+  bookingMessage,
+  payForBooking,
+  payWithPlan,
+  sendSmartRequest,
+  toDocuments,
+  toPhotos,
+  type LocalDocument,
+} from '../book';
 import { BookingSuccess } from '../components/booking-success';
 import { DetailsCard } from '../components/details-card';
 import { KindPicker, type KindOption } from '../components/kind-picker';
@@ -45,7 +53,8 @@ const CATEGORY_OPTIONS: KindOption<SmartCategory>[] = [
 export function SmartRequestScreen() {
   const params = useLocalSearchParams<{ visit?: string; specialty?: string; referral?: string }>();
   // a doctor's referral fixes the specialist and the reason
-  const referralId = typeof params.referral === 'string' && params.referral ? params.referral : null;
+  const referralId =
+    typeof params.referral === 'string' && params.referral ? params.referral : null;
   // a home visit is sent to NairaClinic, who finds the doctor; the patient only picks the time and address
   const inPerson = params.visit === 'in_person';
   const initialSpecialty = typeof params.specialty === 'string' ? params.specialty : null;
@@ -77,6 +86,7 @@ export function SmartRequestScreen() {
   const [reason, setReason] = React.useState(referralId ? 'referral' : '');
   const [symptoms, setSymptoms] = React.useState('');
   const [photos, setPhotos] = React.useState<string[]>([]);
+  const [documents, setDocuments] = React.useState<LocalDocument[]>([]);
   const [picked, setPicked] = React.useState<PayChoice | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -157,6 +167,7 @@ export function SmartRequestScreen() {
           ...(referralId ? { referralId } : {}),
           symptoms,
           photos: toPhotos(photos),
+          documents: toDocuments(documents),
           identity: { name: identity.name, age: identity.age, sex: identity.sex },
         });
         id = reply.consultationId;
@@ -212,14 +223,14 @@ export function SmartRequestScreen() {
     error
   );
   const footer = (
-    <View className="bg-card gap-2 rounded-3xl p-3">
+    <View className="gap-2 rounded-3xl bg-card p-3">
       {error ? (
-        <Text role="alert" className="text-destructive text-center text-xs leading-4.5">
+        <Text role="alert" className="text-center text-xs leading-4.5 text-destructive">
           {error}
         </Text>
       ) : null}
       {missing.length ? (
-        <Text className="text-muted-foreground text-center text-xs">{`Still needed: ${missing.join(', ')}`}</Text>
+        <Text className="text-center text-xs text-muted-foreground">{`Still needed: ${missing.join(', ')}`}</Text>
       ) : null}
       <ActionButton
         size="md"
@@ -251,7 +262,7 @@ export function SmartRequestScreen() {
       footer={footer}>
       <View className="gap-4">
         {inPerson ? (
-          <View className="bg-card gap-3 rounded-2xl p-4">
+          <View className="gap-3 rounded-2xl bg-card p-4">
             <Text className="text-[15px] font-bold">Where should the doctor come?</Text>
             <AddressField
               label="Address for the visit"
@@ -259,7 +270,7 @@ export function SmartRequestScreen() {
               onChange={setVisitLocation}
             />
             {isSpecialistSubscriber ? (
-              <Text className="text-muted-foreground text-xs leading-4.5">
+              <Text className="text-xs leading-4.5 text-muted-foreground">
                 {planCovers
                   ? `Covered by your plan: ${allowance.inPersonLeft} home visit${allowance.inPersonLeft === 1 ? '' : 's'} left this month.`
                   : planExhausted
@@ -269,7 +280,7 @@ export function SmartRequestScreen() {
             ) : null}
           </View>
         ) : (
-          <View className="bg-card gap-3 rounded-2xl p-4">
+          <View className="gap-3 rounded-2xl bg-card p-4">
             {hideKinds ? null : (
               <>
                 <Text className="text-[15px] font-bold">What kind of consultation?</Text>
@@ -295,7 +306,7 @@ export function SmartRequestScreen() {
             ) : null}
             {isSpecialistSubscriber && category === 'specialist' ? (
               <View className="flex-row items-start justify-between gap-3">
-                <Text className="text-muted-foreground flex-1 text-xs leading-4.5">
+                <Text className="flex-1 text-xs leading-4.5 text-muted-foreground">
                   {offPlan
                     ? "Not covered by your plan: you didn't pay for this specialist, so this visit is paid separately."
                     : seat
@@ -313,7 +324,7 @@ export function SmartRequestScreen() {
                       setChangingSpecialist(true);
                       setPickerOpen(true);
                     }}>
-                    <Text className="text-primary text-[13px] font-semibold">
+                    <Text className="text-[13px] font-semibold text-primary">
                       Change specialist
                     </Text>
                   </Pressable>
@@ -348,6 +359,8 @@ export function SmartRequestScreen() {
                 onSymptoms={setSymptoms}
                 photos={photos}
                 onPhotos={setPhotos}
+                documents={documents}
+                onDocuments={setDocuments}
               />
             </Reveal>
             {quote && rateNgn !== null ? (
@@ -368,7 +381,7 @@ export function SmartRequestScreen() {
               />
             ) : null}
             {planCovers ? null : <PaymentOptions payment={payment} onChoice={setPicked} />}
-            <Text className="text-muted-foreground px-1 text-center text-xs leading-4.5">
+            <Text className="px-1 text-center text-xs leading-4.5 text-muted-foreground">
               {inPerson && planCovers
                 ? "No payment needed. Your plan covers this home visit. We'll confirm a doctor for you."
                 : inPerson && planExhausted
