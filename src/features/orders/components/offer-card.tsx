@@ -33,8 +33,8 @@ export function OfferCard({ offer, items, lowest, picked, disabled, onToggle }: 
         <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
           <Text className="text-[15px] font-bold">{offer.name}</Text>
           {offer.branch ? (
-            <View className="border-border rounded-full border px-2 py-0.5">
-              <Text className="text-muted-foreground text-[11px] font-medium">
+            <View className="rounded-full border border-amber-200 bg-amber-100 px-2 py-0.5">
+              <Text className="text-[11px] font-medium text-amber-700">
                 {`${offer.branch} branch`}
               </Text>
             </View>

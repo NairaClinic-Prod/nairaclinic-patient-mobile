@@ -29,12 +29,16 @@ const minutes = (value: number) =>
 
 function Title({ name, branch }: { name: string; branch: string | null }) {
   return (
-    <Text className="text-[15px] leading-5 font-bold" numberOfLines={1}>
-      {name}
+    <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
+      <Text className="text-[15px] leading-5 font-bold" numberOfLines={1}>
+        {name}
+      </Text>
       {branch ? (
-        <Text className="text-[15px] font-normal text-muted-foreground">{`  ${branch}`}</Text>
+        <View className="rounded-full border border-amber-200 bg-amber-100 px-2 py-0.5">
+          <Text className="text-[11px] font-medium text-amber-700">{`${branch} branch`}</Text>
+        </View>
       ) : null}
-    </Text>
+    </View>
   );
 }
 
