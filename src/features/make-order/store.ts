@@ -1,5 +1,6 @@
 import { createStore } from '@/lib/store';
-import type { OrderKind } from './types';
+import { isLocationComplete } from './location';
+import { EMPTY_LOCATION, type LocationDraft, type OrderKind } from './types';
 
 export type MakeOrderRequest = {
   open: boolean;
@@ -69,4 +70,22 @@ export function openReorder(from: ReorderSource) {
 
 export function closeMakeOrder() {
   store.set((state) => ({ ...state, open: false }));
+}
+
+// the last finished delivery address, so repeat orders stop asking for it;
+// only a finished pick is kept, never a half-typed one. account-scoped, so it
+// leaves with the sign-out.
+const lastLocationStore = createStore<LocationDraft>(EMPTY_LOCATION, {
+  persist: 'last-location',
+  scope: 'account',
+});
+
+export function lastLocationNow(): LocationDraft {
+  return lastLocationStore.get();
+}
+
+export const useLastLocation = lastLocationStore.useValue;
+
+export function rememberLastLocation(next: LocationDraft) {
+  if (isLocationComplete(next)) lastLocationStore.set(next);
 }

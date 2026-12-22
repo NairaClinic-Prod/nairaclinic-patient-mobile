@@ -22,6 +22,7 @@ import { validatePhone } from '@/lib/validation';
 import * as React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import type { LocationDraft } from '../types';
+import { useLastLocation } from '../store';
 import { PayBreakdown, PayMethods, usePayChoice, WalletRows, type PayLine } from '@/features/payment/pay-sheet';
 
 const DAYS_AHEAD = 14;
@@ -124,6 +125,11 @@ export function useLabCheckout({
     return () => clearTimeout(timer);
   }, [deliveryAddress]);
   const deliveryTo = location.address || (resultDelivery === 'delivery' ? typedTo : '');
+  // the address the patient already gave is reused for the hard copy: no asking twice
+  const lastLocation = useLastLocation();
+  const autoDelivery = (location.address || lastLocation.address || '').trim();
+  const hasAutoDelivery = autoDelivery.length >= 5;
+  const deliveryToAddress = deliveryAddress.trim() || autoDelivery;
 
   const input: LabQuoteInput | null = React.useMemo(
     () =>
@@ -190,7 +196,7 @@ export function useLabCheckout({
   if (!phoneCheck.valid) problems.push('A valid phone number');
   if (collection === 'home' && address.trim().length < 5) problems.push('Collection address');
   if (collection === 'home' && lab?.homeAreas.length && !area) problems.push('Collection area');
-  if (resultDelivery === 'delivery' && deliveryAddress.trim().length < 5) {
+  if (resultDelivery === 'delivery' && deliveryToAddress.length < 5) {
     problems.push('Delivery address');
   }
 
@@ -205,7 +211,7 @@ export function useLabCheckout({
       contactName: name.trim(),
       contactPhone: phoneCheck.formatted,
       ...(collection === 'home' ? { address: address.trim(), ...(area ? { area } : {}) } : {}),
-      ...(resultDelivery === 'delivery' ? { deliveryAddress: deliveryAddress.trim() } : {}),
+      ...(resultDelivery === 'delivery' ? { deliveryAddress: deliveryToAddress } : {}),
     };
     const key = JSON.stringify(body);
     setBusy(true);
@@ -247,6 +253,8 @@ export function useLabCheckout({
     setArea,
     deliveryAddress,
     setDeliveryAddress,
+    autoDelivery,
+    hasAutoDelivery,
     problems,
     busy,
     submit,
@@ -385,7 +393,7 @@ export function LabCheckoutStep({ checkout }: { checkout: LabCheckout }) {
             </Choosable>
           ) : null}
         </View>
-        {resultDelivery === 'delivery' ? (
+        {resultDelivery === 'delivery' && !checkout.hasAutoDelivery ? (
           <TextField
             sheet
             label="Delivery address"
@@ -393,6 +401,11 @@ export function LabCheckoutStep({ checkout }: { checkout: LabCheckout }) {
             onChangeText={checkout.setDeliveryAddress}
             autoCapitalize="words"
           />
+        ) : null}
+        {resultDelivery === 'delivery' && checkout.hasAutoDelivery ? (
+          <Text className="text-[13px] leading-5 text-muted-foreground">
+            {`Your hard copy will be delivered to ${checkout.autoDelivery}.`}
+          </Text>
         ) : null}
       </Block>
 

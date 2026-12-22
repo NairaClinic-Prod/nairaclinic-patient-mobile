@@ -77,8 +77,26 @@ export function LabOffersSheet({
   const picked =
     replies.find((reply) => reply.id === pickedId) ??
     (pickedAvailable ? replyOfAvailable(pickedAvailable) : null);
-  const lowest =
-    replies.length > 1 ? replies.reduce((a, b) => (b.totalKobo < a.totalKobo ? b : a)).id : null;
+  // branches whose live price lists already cover the tests show as offers,
+  // even when they never replied; booking one prices by branch, not by response
+  const shown = [
+    ...replies.map((reply) => ({
+      key: reply.id,
+      reply,
+      fee: feeOf(reply),
+      distanceKm: null as number | null,
+    })),
+    ...available.map((entry) => ({
+      key: `now:${entry.branchId}`,
+      reply: replyOfAvailable(entry),
+      fee: 0,
+      distanceKm: entry.distanceKm,
+    })),
+  ];
+  const lowestKey =
+    shown.length > 1
+      ? shown.reduce((a, b) => (b.reply.totalKobo + b.fee < a.reply.totalKobo + a.fee ? b : a)).key
+      : null;
 
   async function refresh() {
     setRefreshing(true);
@@ -133,7 +151,7 @@ export function LabOffersSheet({
       snapPoints={['92%']}
       eyebrow="No payment until you choose"
       title={
-        replies.length
+        shown.length
           ? 'Compare your laboratory offers.'
           : request?.noLabsAround
             ? 'No laboratory around you.'
@@ -141,7 +159,7 @@ export function LabOffersSheet({
       }
       subtitle={
         request
-          ? replies.length
+          ? shown.length
             ? `${request.reference} · Pick a laboratory, then choose a time and pay.`
             : `${request.reference} · Laboratories near ${request.area} reply with their price. You'll get them here and on WhatsApp.`
           : undefined
@@ -158,7 +176,7 @@ export function LabOffersSheet({
               </View>
             ) : (
               <Text className="text-muted-foreground text-xs leading-4.5">
-                {replies.length ? 'Tick a laboratory to continue.' : 'Nothing to choose yet.'}
+                {shown.length ? 'Tick a laboratory to continue.' : 'Nothing to choose yet.'}
               </Text>
             )}
             <View className="flex-row gap-2">
@@ -171,7 +189,7 @@ export function LabOffersSheet({
                 disabled={refreshing}
                 onPress={refresh}
               />
-              {replies.length || available.length ? (
+              {shown.length ? (
                 <ActionButton
                   size="md"
                   label="Continue"
@@ -208,10 +226,10 @@ export function LabOffersSheet({
 
           <View className="gap-3">
             <Text className="text-base font-extrabold">
-              {replies.length ? 'Laboratories that replied' : 'Laboratories near you'}
+              {shown.length ? 'Laboratories that replied' : 'Laboratories near you'}
             </Text>
-            {replies.length || available.length ? (
-              replies.map((reply) => {
+            {shown.length ? (
+              shown.map(({ key, reply, fee, distanceKm }) => {
                 const rows = request.tests.map((name) => {
                   const line = reply.lines.find(
                     (l) => nameKey(l.name) === nameKey(name) || nameKey(l.testName ?? '') === nameKey(name)
@@ -223,10 +241,9 @@ export function LabOffersSheet({
                     missingText: 'Not offered',
                   };
                 });
-                const fee = feeOf(reply);
                 return (
                   <OfferCard
-                    key={reply.id}
+                    key={key}
                     variant="test"
                     heading={
                       <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
@@ -239,16 +256,17 @@ export function LabOffersSheet({
                       </View>
                     }
                     address={reply.address}
-                    lowest={reply.id === lowest}
+                    lowest={key === lowestKey}
                     hasCount={rows.filter((row) => row.priceText !== null).length}
                     wantedCount={rows.length}
                     extraTags={[
                       ...(reply.turnaroundHours ? [`Results in about ${reply.turnaroundHours} hours`] : []),
                       ...(reply.message ? [reply.message] : []),
+                      ...(distanceKm !== null ? [`${distanceKm.toFixed(1)} km away`] : []),
                     ]}
                     rows={rows}
-                    picked={reply.id === pickedId}
-                    onSelect={() => setPickedId(reply.id === pickedId ? null : reply.id)}
+                    picked={key === pickedId}
+                    onSelect={() => setPickedId(key === pickedId ? null : key)}
                     fees={{
                       totalKobo: reply.totalKobo + fee,
                       totalLabel: 'Total for what it has',
@@ -286,67 +304,10 @@ export function LabOffersSheet({
             )}
           </View>
 
-          {available.length ? (
-            <View className="gap-3">
-              <Text className="text-base font-extrabold">Available right now</Text>
-              <Text className="text-muted-foreground text-[13px] leading-5">
-                These laboratories already list your tests at these prices, even though they
-                haven&apos;t replied. Tick one and continue to book it.
-              </Text>
-              {available.map((entry) => {
-                const key = `now:${entry.branchId}`;
-                const rows = request.tests.map((name) => {
-                  const line = entry.lines.find((l) => nameKey(l.name) === nameKey(name));
-                  return {
-                    id: name,
-                    name,
-                    priceText:
-                      line?.priceKobo !== null && line?.priceKobo !== undefined
-                        ? formatNaira(Number(line.priceKobo))
-                        : null,
-                    missingText: 'Not listed',
-                  };
-                });
-                return (
-                  <OfferCard
-                    key={key}
-                    variant="test"
-                    heading={
-                      <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
-                        <Text className="text-[15px] font-bold">{entry.labName}</Text>
-                        {entry.branchName ? (
-                          <View className="border-border rounded-full border px-2 py-0.5">
-                            <Text className="text-muted-foreground text-[11px] font-medium">{`${entry.branchName} branch`}</Text>
-                          </View>
-                        ) : null}
-                      </View>
-                    }
-                    address={entry.address}
-                    lowest={false}
-                    hasCount={rows.filter((row) => row.priceText !== null).length}
-                    wantedCount={rows.length}
-                    rows={rows}
-                    picked={key === pickedId}
-                    onSelect={() => setPickedId(key === pickedId ? null : key)}
-                    fees={{
-                      totalKobo: rows.length
-                        ? entry.lines.reduce((sum, l) => sum + (l.priceKobo ?? 0), 0)
-                        : 0,
-                      totalLabel: 'Total for what it lists',
-                      feeLabel: '',
-                      feeKobo: 0,
-                      feeNote: '',
-                    }}
-                  />
-                );
-              })}
-            </View>
-          ) : null}
-
           <OfferTimeline
             entries={timeline}
             pending={
-              replies.length || request.noLabsAround
+              shown.length || request.noLabsAround
                 ? null
                 : `Waiting for laboratories ${request.widenedAt ? 'around' : 'near'} ${request.area} to reply.`
             }

@@ -21,7 +21,7 @@ import { Alert, Linking, View } from 'react-native';
 import { areaOf, isLocationComplete, matchArea, toDeliveryLocation } from '../location';
 import { toLegacyResults } from '../legacy';
 import { labSources, medicationSources } from '../search';
-import { closeMakeOrder, useMakeOrderRequest } from '../store';
+import { closeMakeOrder, lastLocationNow, rememberLastLocation, useMakeOrderRequest } from '../store';
 import { ChooseStep } from '../steps/choose-step';
 import { PickStep, pickNote } from '../steps/pick-step';
 import { LabResults, PharmacyResults, type Selection } from '../steps/results-step';
@@ -118,7 +118,15 @@ export function MakeOrderSheet() {
   const [sourceId, setSourceId] = React.useState<string | null>(null);
   const [picked, setPicked] = React.useState<Record<string, number>>({});
   const [collection, setCollection] = React.useState<Collection>('delivery');
-  const [location, setLocation] = React.useState<LocationDraft>(EMPTY_LOCATION);
+  const [location, setLocationDraft] = React.useState<LocationDraft>(() => {
+    const last = lastLocationNow();
+    return isLocationComplete(last) ? last : EMPTY_LOCATION;
+  });
+  // the last finished address is kept, so repeat orders don't ask for it again
+  const setLocation = (next: LocationDraft) => {
+    setLocationDraft(next);
+    rememberLastLocation(next);
+  };
   const [consent, setConsent] = React.useState(false);
   const [problem, setProblem] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -186,7 +194,7 @@ export function MakeOrderSheet() {
     setKind(null);
     setSourceId(null);
     setPicked({});
-    setLocation(EMPTY_LOCATION);
+    setLocation(lastLocationNow());
     setConsent(false);
     setProblem(null);
     setBusy(false);
