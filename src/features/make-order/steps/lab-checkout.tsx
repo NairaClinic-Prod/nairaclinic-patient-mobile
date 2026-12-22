@@ -338,9 +338,11 @@ export function LabCheckoutStep({ checkout }: { checkout: LabCheckout }) {
       ) : (
         <Block title="Visit the lab any time it's open">
           <View className="gap-2.5">
-            <Text className="text-[13px] leading-5 text-muted-foreground">
-              {`No appointment needed: walk in during opening hours within ${WALK_IN_DAYS} days of paying.`}
-            </Text>
+            <View className="gap-1 rounded-2xl border border-warning/40 bg-warning-soft p-3.5">
+              <Text className="text-[13px] font-medium leading-5 text-warning">
+                {`No appointment needed: walk in during opening hours within ${WALK_IN_DAYS} days of paying.`}
+              </Text>
+            </View>
             <View className="gap-1.5 rounded-2xl border border-border p-3.5">
               <Text className="mb-1 text-[13px] font-semibold">Opening hours</Text>
               {openingHoursRows(priced.facility.hours).map((row) => (
