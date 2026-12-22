@@ -12,8 +12,14 @@ import * as React from 'react';
 import { Alert, View } from 'react-native';
 
 // A laboratory replied with a price. The patient chooses a time and pays; the price is the one it quoted.
+// Inventory bookings carry catalogue test ids on their lines instead of a response id.
 const optionOf = (reply: PriceReply, tests: string[]): LabOption => {
   const [labName, branchName = ''] = reply.lab.split(' · ');
+  const lineKey = (name: string) =>
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
   return {
     id: reply.branchId,
     labName: labName ?? reply.lab,
@@ -25,7 +31,14 @@ const optionOf = (reply: PriceReply, tests: string[]): LabOption => {
     homeFeeKobo: 0,
     homeAreas: [],
     turnaroundHours: 0,
-    matched: tests.map((requested) => ({ requested, priceKobo: null, testId: null })),
+    matched: tests.map((requested) => {
+      const line = reply.lines.find((l) => lineKey(l.name) === lineKey(requested));
+      return {
+        requested,
+        priceKobo: line?.priceKobo ?? null,
+        testId: line?.testId ?? null,
+      };
+    }),
     matchedCount: tests.length,
     subtotalKobo: reply.totalKobo,
     discountPercent: 0,
@@ -49,7 +62,8 @@ export function BookReplySheet({
     lab,
     collection,
     location: EMPTY_LOCATION,
-    responseId: reply?.id,
+    // inventory bookings carry an empty id: price by branch and tests, not by response
+    responseId: reply?.id || undefined,
   });
 
   async function pay(paymentMethodId?: string) {

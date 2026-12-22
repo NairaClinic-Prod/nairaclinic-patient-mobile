@@ -32,13 +32,24 @@ export type PriceReply = {
   branchName: string;
   address: string;
   note: string;
-  lines: { name: string; testName?: string; priceKobo: number }[];
+  lines: { name: string; testName?: string; testId?: string | null; priceKobo: number }[];
   totalKobo: number;
   homeCollection: boolean;
   homeFeeKobo: number;
   turnaroundHours: number | null;
   message: string | null;
   repliedAt: string;
+};
+
+export type AvailableNowBranch = {
+  branchId: string;
+  labName: string;
+  branchName: string;
+  area: string;
+  address: string;
+  distanceKm: number | null;
+  matchedCount: number;
+  lines: { name: string; testId: string | null; priceKobo: number | null }[];
 };
 
 export type PriceRequest = {
@@ -56,6 +67,7 @@ export type PriceRequest = {
   expiresAt: string;
   createdAt: string;
   replies: PriceReply[];
+  availableNow: AvailableNowBranch[];
 };
 
 export type LabSlot = { start: string; end: string; remaining: number };
@@ -426,6 +438,16 @@ export type RawRequest = {
   widerLabs?: number;
   canWiden?: boolean;
   noLabsAround?: boolean;
+  availableNow?: {
+    branchId: string;
+    labName: string;
+    branchName: string;
+    area: string;
+    address: string;
+    distanceKm: number | null;
+    matchedCount: number;
+    lines: { name: string; testId: string | null; priceKobo: number | null }[];
+  }[];
   responses: {
     id: string;
     branchId: string;

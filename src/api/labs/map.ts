@@ -218,6 +218,20 @@ export function toPriceRequest(raw: RawRequest): PriceRequest {
     status: raw.status,
     expiresAt: raw.expiresAt,
     createdAt: raw.createdAt,
+    availableNow: (raw.availableNow ?? []).map((entry) => ({
+      branchId: entry.branchId,
+      labName: entry.labName,
+      branchName: entry.branchName,
+      area: entry.area ?? '',
+      address: entry.address ?? '',
+      distanceKm: entry.distanceKm,
+      matchedCount: entry.matchedCount ?? entry.lines.filter((l) => l.priceKobo !== null).length,
+      lines: (entry.lines ?? []).map((l) => ({
+        name: l.name,
+        testId: l.testId ?? null,
+        priceKobo: l.priceKobo,
+      })),
+    })),
     replies: raw.responses.map((reply) => ({
       id: reply.id,
       branchId: reply.branchId,

@@ -1,4 +1,9 @@
-import { widenRequest, type PriceReply, type PriceRequest } from '@/api/labs';
+import {
+  widenRequest,
+  type AvailableNowBranch,
+  type PriceReply,
+  type PriceRequest,
+} from '@/api/labs';
 import { OfferCard } from '@/components/shared/offer-card';
 import { OfferTimeline } from '@/components/shared/offer-timeline';
 import { ActionButton } from '@/components/shared/action-button';
@@ -36,9 +41,42 @@ export function LabOffersSheet({
   }, [request?.id]);
 
   const replies = request?.replies ?? [];
+  const available = request?.availableNow ?? [];
   const home = request?.collection === 'home';
   const feeOf = (reply: PriceReply) => (home && reply.homeCollection ? reply.homeFeeKobo : 0);
-  const picked = replies.find((reply) => reply.id === pickedId) ?? null;
+  // a ticked laboratory is either a reply or a branch whose live price list already
+  // covers the tests; the latter books without a response id, priced by branch
+  const replyOfAvailable = (entry: AvailableNowBranch): PriceReply => {
+    const lines = entry.lines
+      .filter((line) => line.priceKobo !== null)
+      .map((line) => ({
+        name: line.name,
+        testId: line.testId,
+        priceKobo: line.priceKobo as number,
+      }));
+    return {
+      id: '',
+      branchId: entry.branchId,
+      lab: entry.branchName ? `${entry.labName} · ${entry.branchName}` : entry.labName,
+      labName: entry.labName,
+      branchName: entry.branchName,
+      address: entry.address,
+      note: '',
+      lines,
+      totalKobo: lines.reduce((sum, line) => sum + line.priceKobo, 0),
+      homeCollection: home,
+      homeFeeKobo: 0,
+      turnaroundHours: null,
+      message: null,
+      repliedAt: new Date().toISOString(),
+    };
+  };
+  const pickedAvailable = pickedId?.startsWith('now:')
+    ? (available.find((entry) => `now:${entry.branchId}` === pickedId) ?? null)
+    : null;
+  const picked =
+    replies.find((reply) => reply.id === pickedId) ??
+    (pickedAvailable ? replyOfAvailable(pickedAvailable) : null);
   const lowest =
     replies.length > 1 ? replies.reduce((a, b) => (b.totalKobo < a.totalKobo ? b : a)).id : null;
 
@@ -133,7 +171,7 @@ export function LabOffersSheet({
                 disabled={refreshing}
                 onPress={refresh}
               />
-              {replies.length ? (
+              {replies.length || available.length ? (
                 <ActionButton
                   size="md"
                   label="Continue"
@@ -172,7 +210,7 @@ export function LabOffersSheet({
             <Text className="text-base font-extrabold">
               {replies.length ? 'Laboratories that replied' : 'Laboratories near you'}
             </Text>
-            {replies.length ? (
+            {replies.length || available.length ? (
               replies.map((reply) => {
                 const rows = request.tests.map((name) => {
                   const line = reply.lines.find(
@@ -247,6 +285,63 @@ export function LabOffersSheet({
               </View>
             )}
           </View>
+
+          {available.length ? (
+            <View className="gap-3">
+              <Text className="text-base font-extrabold">Available right now</Text>
+              <Text className="text-muted-foreground text-[13px] leading-5">
+                These laboratories already list your tests at these prices, even though they
+                haven&apos;t replied. Tick one and continue to book it.
+              </Text>
+              {available.map((entry) => {
+                const key = `now:${entry.branchId}`;
+                const rows = request.tests.map((name) => {
+                  const line = entry.lines.find((l) => nameKey(l.name) === nameKey(name));
+                  return {
+                    id: name,
+                    name,
+                    priceText:
+                      line?.priceKobo !== null && line?.priceKobo !== undefined
+                        ? formatNaira(Number(line.priceKobo))
+                        : null,
+                    missingText: 'Not listed',
+                  };
+                });
+                return (
+                  <OfferCard
+                    key={key}
+                    variant="test"
+                    heading={
+                      <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
+                        <Text className="text-[15px] font-bold">{entry.labName}</Text>
+                        {entry.branchName ? (
+                          <View className="border-border rounded-full border px-2 py-0.5">
+                            <Text className="text-muted-foreground text-[11px] font-medium">{`${entry.branchName} branch`}</Text>
+                          </View>
+                        ) : null}
+                      </View>
+                    }
+                    address={entry.address}
+                    lowest={false}
+                    hasCount={rows.filter((row) => row.priceText !== null).length}
+                    wantedCount={rows.length}
+                    rows={rows}
+                    picked={key === pickedId}
+                    onSelect={() => setPickedId(key === pickedId ? null : key)}
+                    fees={{
+                      totalKobo: rows.length
+                        ? entry.lines.reduce((sum, l) => sum + (l.priceKobo ?? 0), 0)
+                        : 0,
+                      totalLabel: 'Total for what it lists',
+                      feeLabel: '',
+                      feeKobo: 0,
+                      feeNote: '',
+                    }}
+                  />
+                );
+              })}
+            </View>
+          ) : null}
 
           <OfferTimeline
             entries={timeline}
