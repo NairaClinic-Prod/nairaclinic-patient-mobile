@@ -15,6 +15,7 @@ type TextFieldProps = Omit<TextInputProps, 'style'> & {
   revealTop?: boolean;
   tone?: 'card' | 'muted';
   multiline?: boolean;
+  tall?: boolean;
 };
 
 export function TextField({
@@ -26,6 +27,7 @@ export function TextField({
   revealTop = false,
   tone = 'card',
   multiline,
+  tall,
   ...props
 }: TextFieldProps) {
   const color = useColor();
@@ -50,16 +52,16 @@ export function TextField({
         accessibilityLabel={label}
         placeholderTextColor={color.mutedForeground}
         style={{
-          minHeight: multiline ? 84 : 48,
+          minHeight: tall ? 60 : multiline ? 84 : 48,
           borderRadius: 16,
           paddingHorizontal: 16,
-          paddingVertical: multiline ? 12 : 0,
+          paddingVertical: tall ? 20 : multiline ? 12 : 0,
           fontSize: 14,
           fontFamily: FONT.medium,
           color: color.foreground,
           backgroundColor: tone === 'card' ? color.card : color.muted,
           opacity: disabled ? 0.55 : 1,
-          textAlignVertical: multiline ? 'top' : 'center',
+          textAlignVertical: multiline && !tall ? 'top' : 'center',
         }}
       />
       {hint ? <Text className="text-[11px] text-muted-foreground">{hint}</Text> : null}

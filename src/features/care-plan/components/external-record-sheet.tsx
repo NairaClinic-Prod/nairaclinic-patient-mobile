@@ -143,6 +143,8 @@ function MedicineNamesInput({
         sheet
         label="Medicine name"
         required
+        multiline
+        tall
         placeholder="Type medicine names, separated by commas"
         value={draft}
         onChangeText={setDraft}
@@ -153,7 +155,7 @@ function MedicineNamesInput({
           if (draft.trim() && commit(draft)) setDraft('');
         }}
         returnKeyType="done"
-        blurOnSubmit={false}
+        submitBehavior="submit"
       />
       <Text className="text-xs text-muted-foreground">
         Separate medicines with commas, then press Enter to add them.
