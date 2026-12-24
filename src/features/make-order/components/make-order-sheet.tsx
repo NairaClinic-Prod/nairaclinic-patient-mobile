@@ -16,8 +16,9 @@ import { showLabRequest, showRequest } from '@/features/orders/ui-store';
 import { formatNaira } from '@/features/orders/utils';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
+import { useSearchStatus } from '@/components/shared/use-search-status';
 import * as React from 'react';
-import { Alert, Linking, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, View } from 'react-native';
 import { areaOf, isLocationComplete, matchArea, toDeliveryLocation } from '../location';
 import { toLegacyResults } from '../legacy';
 import { labSources, medicationSources } from '../search';
@@ -131,6 +132,11 @@ export function MakeOrderSheet() {
   const [problem, setProblem] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [leaving, setLeaving] = React.useState(false);
+  const searchStatus = useSearchStatus(
+    busy && stage === 'where',
+    kind === 'lab' ? 'lab' : 'pharmacy',
+    kind !== 'lab' && collection === 'delivery'
+  );
   const [offers, setOffers] = React.useState<PharmacyResult[]>([]);
   const [combination, setCombination] = React.useState<PharmacyCombination | null>(null);
   const [labs, setLabs] = React.useState<LabResult[]>([]);
@@ -527,6 +533,14 @@ export function MakeOrderSheet() {
         {missing.length ? (
           <Text className="text-xs text-muted-foreground">{`Still needed: ${missing.join(', ')}.`}</Text>
         ) : null}
+        {busy ? (
+          <View className="flex-row items-center gap-2">
+            <ActivityIndicator size="small" />
+            <Text className="text-primary text-[13px] font-semibold" accessibilityLiveRegion="polite">
+              {searchStatus}
+            </Text>
+          </View>
+        ) : null}
         <View className="flex-row gap-2">
           <ActionButton
             size="md"
@@ -540,9 +554,7 @@ export function MakeOrderSheet() {
             size="md"
             label={
               busy
-                ? lab
-                  ? 'Finding laboratories…'
-                  : 'Finding pharmacies…'
+                ? 'Searching…'
                 : lab
                   ? 'Find laboratories'
                   : 'Find pharmacies'

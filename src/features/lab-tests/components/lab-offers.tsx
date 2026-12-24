@@ -272,7 +272,7 @@ export function LabOffersSheet({
                       totalLabel: 'Total for what it has',
                       feeLabel: 'Home collection fee',
                       feeKobo: fee,
-                      feeNote: 'Including collection',
+                      feeNote: 'Including home collection',
                     }}
                   />
                 );

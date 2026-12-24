@@ -18,6 +18,7 @@ import {
 import { EMPTY_LOCATION, type LocationDraft } from '@/features/make-order/types';
 import { attempt } from '@/features/orders/actions';
 import { formatNaira } from '@/features/orders/utils';
+import { useSearchStatus } from '@/components/shared/use-search-status';
 import * as React from 'react';
 import { ActivityIndicator, Alert, View } from 'react-native';
 
@@ -70,6 +71,7 @@ export function BookPackageSheet({
     area: areaOf(location),
     point: location.point ?? null,
   });
+  const searchStatus = useSearchStatus(stage === 'lab' && labs.isPending, 'lab', false);
   const lab = React.useMemo(() => (picked && item ? optionOf(picked, item) : null), [picked, item]);
   const checkout = useLabCheckout({
     lab: stage === 'checkout' ? lab : null,
@@ -184,7 +186,12 @@ export function BookPackageSheet({
             ) : null}
             {stage === 'lab' ? (
               labs.isPending ? (
-                <ActivityIndicator />
+                <View className="items-center gap-2 py-4">
+                  <ActivityIndicator />
+                  <Text className="text-primary text-[13px] font-semibold" accessibilityLiveRegion="polite">
+                    {searchStatus}
+                  </Text>
+                </View>
               ) : labs.isError ? (
                 <Text className="text-destructive text-[13px]">{labs.error.message}</Text>
               ) : labs.data?.length ? (
