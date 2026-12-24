@@ -8,12 +8,13 @@ type OfferCardProps = {
   offer: PharmacyOffer;
   items: RequestItem[];
   lowest: boolean;
+  recommended: boolean;
   picked: boolean;
   disabled: boolean;
   onToggle: () => void;
 };
 
-export function OfferCard({ offer, items, lowest, picked, disabled, onToggle }: OfferCardProps) {
+export function OfferCard({ offer, items, lowest, recommended, picked, disabled, onToggle }: OfferCardProps) {
   const waiting = offer.covers === 0 && !offer.replied && offer.asked;
   const rows = items.map((item) => {
     const has = hasLine(offer, item);
@@ -42,6 +43,7 @@ export function OfferCard({ offer, items, lowest, picked, disabled, onToggle }: 
         </View>
       }
       lowest={lowest}
+      recommended={recommended}
       waiting={waiting}
       accepted={offer.replied}
       hasCount={offer.covers}

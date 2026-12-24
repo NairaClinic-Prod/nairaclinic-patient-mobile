@@ -289,12 +289,13 @@ function Body({
   const pickup = request.fulfilment === 'pickup';
 
   const sorted = [...request.offers].sort(
-    (a, b) => b.covers - a.covers || a.estimatedTotalKobo - b.estimatedTotalKobo
+    (a, b) =>
+      b.covers - a.covers ||
+      (a.estimatedTotalKobo || Number.MAX_SAFE_INTEGER) - (b.estimatedTotalKobo || Number.MAX_SAFE_INTEGER) ||
+      (a.distanceMeters ?? Number.MAX_SAFE_INTEGER) - (b.distanceMeters ?? Number.MAX_SAFE_INTEGER)
   );
   const accepted = sorted.filter((offer) => offer.replied && offer.covers > 0);
-  const shown: PharmacyOffer[] = accepted.length
-    ? accepted
-    : [...sorted].sort((a, b) => (a.distanceMeters ?? Infinity) - (b.distanceMeters ?? Infinity));
+  const shown: PharmacyOffer[] = accepted.length ? accepted : sorted;
   const complete = shown.filter(
     (offer) => offer.covers >= open.length && open.length > 0 && offer.estimatedTotalKobo > 0
   );
@@ -432,6 +433,7 @@ function Body({
                 offer={offer}
                 items={open}
                 lowest={offer.pharmacyId === lowest}
+                recommended={shown.length > 1 && offer.pharmacyId === lowest}
                 picked={picked.includes(offer.pharmacyId)}
                 disabled={offer.covers === 0}
                 onToggle={() => toggle(offer.pharmacyId)}

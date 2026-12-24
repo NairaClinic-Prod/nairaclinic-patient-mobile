@@ -46,6 +46,7 @@ type OfferCardProps = {
   heading: React.ReactNode;
   address?: string | null;
   lowest: boolean;
+  recommended?: boolean;
   waiting?: boolean;
   accepted?: boolean;
   hasCount: number;
@@ -73,6 +74,7 @@ export function OfferCard({
   heading,
   address,
   lowest,
+  recommended = false,
   waiting = false,
   accepted = false,
   hasCount,
@@ -126,6 +128,7 @@ export function OfferCard({
             </View>
           ) : null}
           <View className="flex-row flex-wrap items-center gap-1.5">
+            {recommended ? <StatusPill tone="info">Recommended</StatusPill> : null}
             {lowest ? <StatusPill tone="active">Lowest price</StatusPill> : null}
             {waiting ? (
               <StatusPill tone="pending">Waiting for price quote</StatusPill>
