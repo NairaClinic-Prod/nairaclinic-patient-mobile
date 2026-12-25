@@ -338,7 +338,7 @@ export function ConsultationSheet() {
               </View>
               {mapsUrl ? (
                 <ActionButton
-                  label="Get directions"
+                  label="See area on map"
                   variant="outline"
                   className="self-start"
                   onPress={() => Linking.openURL(mapsUrl)}
