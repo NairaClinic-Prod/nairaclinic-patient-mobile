@@ -21,7 +21,7 @@ import { Alert } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { View } from 'react-native';
 import { EMPTY, ORDERS_FOOTNOTE, VIEW_STATUSES, VIEWS } from '../constants';
-import { formatNaira } from '../utils';
+import { formatNaira, hasOpenItems } from '../utils';
 import {
   PriceChangedError,
   askAllPharmacies,
@@ -50,7 +50,6 @@ import { OrderCard } from './order-card';
 import { OrderDetailSheet } from './order-detail-sheet';
 import { OffersSheet } from './offers-sheet';
 
-const OPEN_ITEM = ['open', 'available', 'pending'];
 
 const reorderItems = (request: ShoppingRequest) => ({
   prescriptionId: request.prescriptionId,
@@ -120,12 +119,8 @@ export function OrdersView({ onAddExternal = openExternalRecord, onBookLab }: Or
   const idsOf = (list: PharmacyOrder[]) =>
     new Set(list.map((order) => order.shoppingRequestId).filter(Boolean));
 
-  const openOnly = data.requests.filter(
-    (request) =>
-      request.status === 'open' &&
-      request.items.some((item) => OPEN_ITEM.includes(item.status)) &&
-      !idsOf(ordersIn('requests')).has(request.id)
-  );
+  // ordered medicines leave the request, so what is left still needs a pharmacy even when part of it is already an order
+  const openOnly = data.requests.filter(hasOpenItems);
   const closedOnly = data.requests.filter(
     (request) => request.status !== 'open' && !idsOf(ordersIn('closed')).has(request.id)
   );
@@ -327,8 +322,10 @@ export function OrdersView({ onAddExternal = openExternalRecord, onBookLab }: Or
             payOrder(id, paymentMethodId)
           );
           if (!outcome) return;
-          if (outcome.paid) setSelectedId(null);
-          else Alert.alert('Payment not confirmed', outcome.message);
+          if (outcome.paid) {
+            setSelectedId(null);
+            setView('active');
+          } else Alert.alert('Payment not confirmed', outcome.message);
         }}
       />
       <OffersSheet
@@ -359,6 +356,7 @@ export function OrdersView({ onAddExternal = openExternalRecord, onBookLab }: Or
             const outcome = await orderFromPharmacies({ requestId, ...choice });
             if (outcome.paid) {
               setRequestId(null);
+              setView('active');
               Alert.alert('Paid', 'Your order is with the pharmacy.');
             } else Alert.alert('Payment not confirmed', outcome.message);
           } catch (error) {

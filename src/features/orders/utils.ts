@@ -90,7 +90,7 @@ export function primaryLabel(order: PharmacyOrder) {
   return order.status === 'new' ? 'View request' : 'View order';
 }
 
-// A request that already has a live order is counted once, through that order. Live lab price
+// Orders and requests with medicines still to order, the same number as the two active tabs together. Live lab price
 // requests count too, as on the website.
 export function summarize(data: OrdersData, liveLabRequests = 0) {
   const open = data.orders.filter((order) => OPEN_STATUSES.includes(order.status));
@@ -99,10 +99,7 @@ export function summarize(data: OrdersData, liveLabRequests = 0) {
     (order) =>
       VIEW_STATUSES.requests.includes(order.status) || VIEW_STATUSES.active.includes(order.status)
   );
-  const covered = new Set(live.map((order) => order.shoppingRequestId).filter(Boolean));
-  const requests = data.requests.filter(
-    (request) => request.status === 'open' && !covered.has(request.id)
-  );
+  const requests = data.requests.filter(hasOpenItems);
   return {
     inProgress: open.length,
     toPayCount: toPay.length,
@@ -119,6 +116,10 @@ export const plural = (count: number, one: string, many = `${one}s`) =>
   `${count} ${count === 1 ? one : many}`;
 
 export const OPEN_ITEM_STATUSES = ['open', 'available', 'pending'];
+
+// a live request with medicines nobody has ordered yet
+export const hasOpenItems = (request: Pick<ShoppingRequest, 'status' | 'items'>) =>
+  request.status === 'open' && request.items.some((item) => OPEN_ITEM_STATUSES.includes(item.status));
 
 export const distanceLabel = (meters: number) =>
   meters < 1000 ? `${meters} m` : `${(meters / 1000).toFixed(1)} km`;

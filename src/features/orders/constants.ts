@@ -2,14 +2,15 @@ import type { PillTone } from '@/components/shared/status-pill';
 import type { LabBookingStatus, OrderStatus, OrderView } from './types';
 
 export const VIEW_STATUSES: Record<OrderView, readonly OrderStatus[]> = {
-  requests: ['new', 'quoted', 'accepted'],
-  active: ['preparing', 'ready'],
+  // paying turns a request into an order, even before the pharmacy accepts it
+  requests: ['new', 'quoted'],
+  active: ['accepted', 'preparing', 'ready'],
   history: ['completed'],
   closed: ['declined', 'cancelled', 'expired'],
 };
 
 export const VIEWS: { value: OrderView; label: string }[] = [
-  { value: 'requests', label: 'Active Request' },
+  { value: 'requests', label: 'Active requests' },
   { value: 'closed', label: 'Closed/Expired' },
   { value: 'active', label: 'Active orders' },
   { value: 'history', label: 'Order history' },
@@ -17,7 +18,7 @@ export const VIEWS: { value: OrderView; label: string }[] = [
 
 export const EMPTY: Record<OrderView, { title: string; description: string }> = {
   requests: {
-    title: 'No active medicine orders',
+    title: 'No active requests',
     description: 'Use existing medicines or add some while making your order.',
   },
   closed: {
