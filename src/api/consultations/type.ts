@@ -40,6 +40,8 @@ export type RescheduleEligibility = {
   rescheduleCount?: number;
   maxReschedules?: number;
   earliestRescheduleAtUtc?: string;
+  // whose open times to offer: the organization's when it sent the visit to one of its doctors
+  slotsUserId?: string;
 };
 
 export type DoctorSlot = { id: string; startAtUtc: string; endAtUtc: string };

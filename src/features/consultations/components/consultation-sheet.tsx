@@ -61,7 +61,10 @@ export function ConsultationSheet() {
 
   const eligibility = useRescheduleEligibility(id, open && scheduled);
   const [step, setStep] = React.useState<'details' | 'pick'>('details');
-  const slots = useDoctorSlots(consultation?.doctorUserId ?? null, open && step === 'pick');
+  const slots = useDoctorSlots(
+    eligibility.data?.slotsUserId ?? consultation?.doctorUserId ?? null,
+    open && step === 'pick' && !eligibility.isLoading
+  );
   const [dayKey, setDayKey] = React.useState<string | null>(null);
   const [slotId, setSlotId] = React.useState<string | null>(null);
   const [reason, setReason] = React.useState('');

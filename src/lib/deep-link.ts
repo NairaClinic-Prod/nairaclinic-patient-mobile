@@ -66,6 +66,8 @@ export function resolveNotification(data: NotificationData): Target {
   const kind = text(data, 'kind') ?? '';
   const requestId = text(data, 'requestId');
   if (kind === 'pharmacy_request' && requestId) return onOrders(() => showOrder(requestId));
+  // an organization ordered these medicines for the patient, so the order is not in their own list
+  if (kind === 'order_for_you') return { path: '/notifications' };
   const shoppingRequestId = text(data, 'shoppingRequestId');
   if (shoppingRequestId) return onOrders(() => showRequest(shoppingRequestId));
   const referralId = text(data, 'referralId');
