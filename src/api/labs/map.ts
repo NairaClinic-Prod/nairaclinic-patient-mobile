@@ -58,6 +58,8 @@ export function labCardTotal(testsKobo: number, feeKobo: number, discountPercent
 export function toBooking(raw: RawBooking): LabBooking {
   return {
     id: raw.id,
+    orderedBy: raw.orderedBy ?? null,
+    startedBy: raw.startedBy ?? null,
     reference: raw.reference,
     status: raw.status,
     consultationId: raw.consultationId ?? null,
@@ -206,6 +208,7 @@ export function toPackageLabOption(raw: RawPackageLab): PackageLabOption {
 export function toPriceRequest(raw: RawRequest): PriceRequest {
   return {
     id: raw.id,
+    startedBy: raw.startedBy ?? null,
     reference: raw.reference,
     consultationId: raw.consultationId ?? null,
     widenedAt: raw.widenedAt ?? null,

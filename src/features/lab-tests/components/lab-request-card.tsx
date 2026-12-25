@@ -3,6 +3,7 @@ import { ActionButton } from '@/components/shared/action-button';
 import { StatusPill } from '@/components/shared/status-pill';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
+import { OrderedBy } from '@/features/orders/components/ordered-by';
 import { MEDICINES_SHOWN } from '@/features/orders/constants';
 import { formatDay, formatWhen, plural } from '@/features/orders/utils';
 import { labRequestStatus } from '../request-status';
@@ -43,6 +44,7 @@ export function LabRequestCard({
         <Text className="text-base leading-5.5 font-bold">
           {`${request.reference} · ${plural(request.tests.length, 'test')}`}
         </Text>
+        <OrderedBy startedBy={request.startedBy} />
         {request.createdAt ? (
           <Text className="text-muted-foreground text-xs">{`Requested ${formatWhen(request.createdAt)}`}</Text>
         ) : null}

@@ -52,8 +52,8 @@ export const orderStatusLabel = (
       : ORDER_STATUS_LABEL[order.status];
 
 // closed and cancelled orders can go out again, until the one-month window ends
-export const canReorderOrder = (order: Pick<PharmacyOrder, 'status' | 'orderWindowEndsAt'>) =>
-  ['cancelled', 'declined', 'expired'].includes(order.status) && !pastOrderWindow(order);
+export const canReorderOrder = (order: Pick<PharmacyOrder, 'status' | 'orderWindowEndsAt' | 'orderedBy'>) =>
+  !order.orderedBy && ['cancelled', 'declined', 'expired'].includes(order.status) && !pastOrderWindow(order);
 
 export const canReorderRequest = (request: Pick<ShoppingRequest, 'status' | 'orderWindowEndsAt'>) =>
   request.status !== 'expired' &&

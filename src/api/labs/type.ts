@@ -54,6 +54,7 @@ export type AvailableNowBranch = {
 
 export type PriceRequest = {
   id: string;
+  startedBy: { name: string } | null;
   reference: string;
   consultationId: string | null;
   widenedAt: string | null;
@@ -279,6 +280,8 @@ export type RawSearchResult = {
 
 export type RawBooking = {
   id: string;
+  startedBy?: { name: string } | null;
+  orderedBy?: { name: string } | null;
   reference: string;
   consultationId?: string | null;
   source?: 'package' | 'single' | 'consultation' | 'upload';
@@ -426,6 +429,7 @@ export type RawPackageLab = {
 
 export type RawRequest = {
   id: string;
+  startedBy?: { name: string } | null;
   reference: string;
   consultationId?: string | null;
   area: string;

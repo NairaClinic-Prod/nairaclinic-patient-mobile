@@ -2,6 +2,7 @@ import { ActionButton } from '@/components/shared/action-button';
 import { StatusPill } from '@/components/shared/status-pill';
 import { Text } from '@/components/ui/text';
 import { View } from 'react-native';
+import { OrderedBy } from './ordered-by';
 import { MEDICINES_SHOWN } from '../constants';
 import type { ShoppingRequest } from '../types';
 import { canReorderRequest, formatWhen, medicineLine, pastOrderWindow, plural } from '../utils';
@@ -24,6 +25,7 @@ export function ClosedRequestCard({ request, onOpen, onReorder }: ClosedRequestC
         <Text className="text-base leading-5.5 font-bold">
           {`${request.reference} · ${plural(request.items.length, 'medicine')}`}
         </Text>
+        <OrderedBy startedBy={request.startedBy} />
         <Text className="text-muted-foreground text-xs">
           {`Requested ${formatWhen(request.createdAt)}`}
         </Text>
@@ -38,7 +40,7 @@ export function ClosedRequestCard({ request, onOpen, onReorder }: ClosedRequestC
             ? "These medicines are past their order window (1 month after they were prescribed or added), so they can't be ordered any more."
             : timedOut
               ? 'No pharmacy replied in time, so this request closed. Tap Reorder to send it again.'
-              : 'You cancelled this request. Tap Reorder to send it again.'}
+              : 'This request was cancelled. Tap Reorder to send it again.'}
         </Text>
         {reorder ? (
           <View className="flex-row gap-2">

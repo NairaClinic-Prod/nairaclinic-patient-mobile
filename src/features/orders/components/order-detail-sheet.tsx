@@ -1,3 +1,4 @@
+import { ordersApi } from '@/api/orders';
 import { checkOrderPayment, useDeliveryTrackingQuery } from '@/api/orders';
 import { PaySheet } from '@/features/payment/pay-sheet';
 import { ActionButton } from '@/components/shared/action-button';
@@ -11,6 +12,8 @@ import { cn } from '@/lib/utils';
 import { Clock, MapPin, Package, Phone, Truck } from 'lucide-react-native';
 import * as React from 'react';
 import { Linking, Pressable, View } from 'react-native';
+import { OrderedBy } from './ordered-by';
+import { ReceiptButton } from './receipt-button';
 import { ORDER_STATUS_LABEL } from '../constants';
 import type { DeliveryEta, OrderStatus, PharmacyOrder } from '../types';
 import { formatNaira, formatWhen, orderStatusLabel, orderTone } from '../utils';
@@ -36,7 +39,7 @@ const heading = (status: OrderStatus, pharmacy: string) =>
     ready: 'Your order is ready.',
     completed: 'You collected this order.',
     declined: `${pharmacy} couldn't fulfil this.`,
-    cancelled: 'You cancelled this request.',
+    cancelled: 'This order was cancelled.',
     expired: 'The price passed its valid time, so this order was closed.',
   })[status];
 
@@ -346,6 +349,7 @@ export function OrderDetailSheet({
                 onPress={() => setConfirming(true)}
               />
             ) : null}
+            {order.receipt ? <ReceiptButton getLink={() => ordersApi.receipt(order.id)} /> : null}
             <ActionButton size="md" variant="outline" label="Close" onPress={onClose} />
             {canPay ? (
               <ActionButton
@@ -394,6 +398,7 @@ export function OrderDetailSheet({
         footer={footer}>
         {order ? (
           <>
+            <OrderedBy by={order.orderedBy} startedBy={order.startedBy} />
             <View className="flex-row flex-wrap items-center gap-2">
               <StatusPill tone={orderTone(order.status)}>{orderStatusLabel(order)}</StatusPill>
               {order.urgent ? <StatusPill tone="pending">Urgent</StatusPill> : null}

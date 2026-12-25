@@ -38,6 +38,8 @@ type CheckoutInput = {
   location: LocationDraft;
   // Set when booking a price a laboratory replied with.
   responseId?: string;
+  // The visit that asked for the tests, so the booking is kept with it.
+  consultationId?: string;
   // Set when booking an admin package at one of the labs that do all of it.
   platformPackageId?: string;
 };
@@ -71,6 +73,7 @@ export function useLabCheckout({
   collection: wanted,
   location,
   responseId,
+  consultationId,
   platformPackageId,
 }: CheckoutInput) {
   const profile = useHomeProfile();
@@ -137,6 +140,7 @@ export function useLabCheckout({
         ? {
             branchId: lab.id,
             collection,
+            ...(consultationId ? { consultationId } : {}),
             ...(resultDelivery ? { resultDelivery } : {}),
             // the rider is priced from the lab to the place picked before, so the price shows before choosing
             ...(deliveryTo ? { deliveryAddress: deliveryTo } : {}),
@@ -148,7 +152,7 @@ export function useLabCheckout({
                 : { testIds: lab.matched.flatMap((entry) => (entry.testId ? [entry.testId] : [])) }),
           }
         : null,
-    [lab, collection, resultDelivery, deliveryTo, location.point, responseId, platformPackageId]
+    [lab, collection, resultDelivery, deliveryTo, location.point, responseId, consultationId, platformPackageId]
   );
   const quote = useLabQuote(input);
   const priced = quote.data ?? null;

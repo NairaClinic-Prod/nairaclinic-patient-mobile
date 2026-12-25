@@ -17,6 +17,10 @@ export type OrderItem = {
 
 export type PharmacyOrder = {
   id: string;
+  // set when an organization ordered it for the patient; it comes without prices
+  orderedBy: { name: string } | null;
+  // an organization started it and nobody has paid yet
+  startedBy: { name: string } | null;
   reference: string;
   shoppingRequestId: string | null;
   // which prescription or outside record this order came from
@@ -37,6 +41,8 @@ export type PharmacyOrder = {
   deliveryFeeKobo: number;
   serviceFeeKobo: number;
   paid: boolean;
+  // true for whoever paid: their receipt can be opened
+  receipt: boolean;
   paymentPending: boolean;
   cancellable: boolean;
   collectionCode: string | null;
@@ -126,6 +132,8 @@ export type RequestOrder = {
 
 export type ShoppingRequest = {
   id: string;
+  // an organization started it for the patient
+  startedBy: { name: string } | null;
   reference: string;
   // which prescription or outside record the request came from, so it can be reordered
   prescriptionId: string | null;
@@ -173,6 +181,10 @@ export type LabBooking = {
   reference: string;
   status: LabBookingStatus;
   consultationId: string | null;
+  // set when an organization ordered it for the patient; it comes without prices
+  orderedBy: { name: string } | null;
+  // an organization started it and nobody has paid yet
+  startedBy: { name: string } | null;
   // where the booking came from, so the card can say so
   source: 'package' | 'single' | 'consultation' | 'upload';
   packageName: string | null;
@@ -218,6 +230,9 @@ export type OrdersData = {
 // What the server sends. These are only the fields the screens use.
 export type RawOrder = {
   id: string;
+  receipt?: boolean;
+  orderedBy?: { name: string } | null;
+  startedBy?: { name: string } | null;
   reference: string;
   shoppingRequestId?: string | null;
   prescriptionId?: string | null;
@@ -279,6 +294,7 @@ export type RawOrder = {
 
 export type RawOpenRequest = {
   id: string;
+  startedBy?: { name: string } | null;
   reference?: string;
   prescriptionId?: string | null;
   externalRecordId?: string | null;
@@ -321,6 +337,7 @@ export type RawOffer = {
 
 export type RawShopping = {
   id: string;
+  startedBy?: { name: string } | null;
   prescriptionId?: string | null;
   externalRecordId?: string | null;
   status?: string;

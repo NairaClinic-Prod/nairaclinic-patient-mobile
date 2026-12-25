@@ -4,6 +4,7 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Lock, MapPin, Pill, Truck } from 'lucide-react-native';
 import { View } from 'react-native';
+import { OrderedBy } from './ordered-by';
 import type { PharmacyOrder } from '../types';
 import {
   canReorderOrder,
@@ -37,6 +38,7 @@ export function OrderCard({ order, onOpen, onCancel, onReorder }: OrderCardProps
           <Text className="text-[15px] leading-5 font-bold">
             {order.items.map((item) => item.name).join(', ')}
           </Text>
+          <OrderedBy by={order.orderedBy} startedBy={order.startedBy} />
           <Text className="text-[13px]">{statusLine(order)}</Text>
           <Text className="text-muted-foreground text-xs leading-4.5">
             {`${order.reference} · ${order.pharmacyName} · ${formatWhen(order.createdAt)}`}

@@ -38,6 +38,8 @@ export function toOrder(raw: RawOrder): PharmacyOrder {
   const delivery = raw.delivery ?? null;
   return {
     id: raw.id,
+    orderedBy: raw.orderedBy ?? null,
+    startedBy: raw.startedBy ?? null,
     reference: raw.reference,
     shoppingRequestId: raw.shoppingRequestId ?? null,
     prescriptionId: raw.prescriptionId ?? null,
@@ -69,6 +71,7 @@ export function toOrder(raw: RawOrder): PharmacyOrder {
     deliveryFeeKobo: quote?.deliveryFeeKobo ?? 0,
     serviceFeeKobo: quote?.serviceFeeKobo ?? 0,
     paid: Boolean(raw.paidAtUtc),
+    receipt: raw.receipt ?? false,
     paymentPending: raw.status === 'quoted' && Boolean(quote?.autoPriced),
     cancellable: raw.cancellable ?? CANCELLABLE.includes(raw.status),
     collectionCode: raw.collectionCode ?? null,
@@ -118,6 +121,7 @@ const requestStatus = (status?: string): ShoppingRequest['status'] =>
 export function toOpenRequest(raw: RawOpenRequest): ShoppingRequest {
   return {
     id: raw.id,
+    startedBy: raw.startedBy ?? null,
     reference: raw.reference || `RQ-${raw.id.slice(-6).toUpperCase()}`,
     prescriptionId: raw.prescriptionId ?? null,
     externalRecordId: raw.externalRecordId ?? null,
@@ -215,6 +219,7 @@ export function toRequestDetail(raw: RawShopping, base?: ShoppingRequest): Shopp
   const responded = raw.offers.filter((offer) => offer.replied).length;
   return {
     id: raw.id,
+    startedBy: raw.startedBy ?? base?.startedBy ?? null,
     reference: base?.reference ?? `RQ-${raw.id.slice(-6).toUpperCase()}`,
     prescriptionId: raw.prescriptionId ?? base?.prescriptionId ?? null,
     externalRecordId: raw.externalRecordId ?? base?.externalRecordId ?? null,

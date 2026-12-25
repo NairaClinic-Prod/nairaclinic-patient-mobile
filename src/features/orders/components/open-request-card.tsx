@@ -5,6 +5,7 @@ import { Text } from '@/components/ui/text';
 import { Building2, ChevronDown, Lock, Package } from 'lucide-react-native';
 import * as React from 'react';
 import { Pressable, View } from 'react-native';
+import { OrderedBy } from './ordered-by';
 import { MEDICINES_SHOWN } from '../constants';
 import type { ShoppingRequest } from '../types';
 import { formatWhen, medicineLine, plural } from '../utils';
@@ -40,6 +41,7 @@ export function OpenRequestCard({ request, onOpen, onCancel }: OpenRequestCardPr
         <Text className="text-base leading-5.5 font-bold">
           {`${request.reference} · ${plural(left.length, 'medicine')}`}
         </Text>
+        <OrderedBy startedBy={request.startedBy} />
         <Text className="text-muted-foreground text-xs">
           {`Requested ${formatWhen(request.createdAt)}`}
         </Text>

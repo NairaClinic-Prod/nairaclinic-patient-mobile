@@ -6,6 +6,7 @@ import { CalendarDays } from 'lucide-react-native';
 import { View } from 'react-native';
 import { BOOKING_STATUS } from '../constants';
 import type { LabBooking } from '../types';
+import { OrderedBy } from './ordered-by';
 import {
   formatNaira,
   labCollectionText,
@@ -31,6 +32,7 @@ export function LabBookingCard({
           <Text className="text-xl leading-6 font-extrabold tracking-tight">
             {booking.labName}
           </Text>
+          <OrderedBy by={booking.orderedBy} startedBy={booking.startedBy} />
           <Text className="text-[13px] leading-5 text-muted-foreground">
             {`${booking.reference} · ${labSourceText(booking)}`}
           </Text>
@@ -56,7 +58,7 @@ export function LabBookingCard({
         </Text>
       ) : null}
       <View className="flex-row items-center justify-between gap-3 border-t border-border pt-4">
-        <Text className="text-xl font-extrabold">{formatNaira(booking.totalKobo)}</Text>
+        <Text className="text-xl font-extrabold">{booking.orderedBy ? '' : formatNaira(booking.totalKobo)}</Text>
         <View className="flex-row gap-2">
           {booking.results.length ? (
             <ActionButton

@@ -36,6 +36,8 @@ export const ordersApi = {
   verifyPayment: (reference: string) =>
     request<{ paid?: boolean }>('/billing/paystack/verify', { body: { reference } }),
 
+  // A short-lived link to the receipt of an order this account paid for.
+  receipt: (id: string) => request<{ url: string; name: string }>(ORDER_ENDPOINTS.receipt(id)),
   cancelOrder: (id: string) => request<RawOrder>(ORDER_ENDPOINTS.cancelOrder(id), { body: {} }),
 
   requests: () =>

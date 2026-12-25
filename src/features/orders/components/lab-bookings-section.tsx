@@ -26,6 +26,8 @@ import { Alert, Linking, View } from 'react-native';
 import { BOOKING_STATUS, LABS_SHOWN } from '../constants';
 import { LabBookingCard } from './lab-booking-card';
 import type { LabBooking } from '../types';
+import { OrderedBy } from './ordered-by';
+import { ReceiptButton } from './receipt-button';
 import {
   formatNaira,
   formatWhen,
@@ -359,6 +361,7 @@ export function LabBookingSheet({
       footer={footer}>
       {booking ? (
         <>
+          <OrderedBy by={booking.orderedBy} startedBy={booking.startedBy} />
           <Card title={booking.labName}>
             <View className="flex-row items-start justify-between gap-3">
               <Text className="text-muted-foreground flex-1 text-[13px] leading-5">
@@ -482,21 +485,8 @@ export function LabBookingSheet({
           </Card>
 
           <View className="gap-3">
-            {booking.paid ? (
-              <ActionButton
-                size="md"
-                variant="outline"
-                label={busy ? 'Opening…' : 'Receipt'}
-                disabled={busy}
-                onPress={async () => {
-                  setBusy(true);
-                  const receipt = await attempt("Couldn't open the receipt", () =>
-                    bookingReceipt(booking.id)
-                  );
-                  setBusy(false);
-                  if (receipt) Linking.openURL(receipt.url);
-                }}
-              />
+            {booking.paid && !booking.orderedBy ? (
+              <ReceiptButton getLink={() => bookingReceipt(booking.id)} />
             ) : null}
             <CalendarAction booking={booking} />
           </View>
@@ -529,42 +519,46 @@ export function LabBookingSheet({
             </Card>
           ) : null}
 
-          <Card title={booking.labName}>
-            {packaged ? (
-              <Line label={booking.packageName ?? 'Package'} value={formatNaira(booking.testsKobo)} />
-            ) : null}
-            {booking.items.map((item) => (
-              <Line
-                key={item.id}
-                label={item.name}
-                value={packaged ? 'Included' : formatNaira(item.priceKobo)}
-              />
-            ))}
-            {booking.homeFeeKobo ? (
-              <Line label="Home collection" value={formatNaira(booking.homeFeeKobo)} />
-            ) : null}
-            {booking.deliveryFeeKobo ? (
-              <Line label="Hard-copy delivery" value={formatNaira(booking.deliveryFeeKobo)} />
-            ) : null}
-            <Line label="Service fee" value={formatNaira(booking.serviceFeeKobo)} />
-            <View className="border-border mt-1 flex-row items-baseline justify-between gap-4 border-t pt-3">
-              <Text className="font-bold">Booking total</Text>
-              <Text className="text-2xl font-extrabold">{formatNaira(booking.totalKobo)}</Text>
-            </View>
-            <Text className="text-muted-foreground text-xs leading-4.5">
-              Your total includes only the selected tests and the listed fees.
-            </Text>
-          </Card>
+          {booking.orderedBy ? null : (
+            <>
+              <Card title={booking.labName}>
+                {packaged ? (
+                  <Line label={booking.packageName ?? 'Package'} value={formatNaira(booking.testsKobo)} />
+                ) : null}
+                {booking.items.map((item) => (
+                  <Line
+                    key={item.id}
+                    label={item.name}
+                    value={packaged ? 'Included' : formatNaira(item.priceKobo)}
+                  />
+                ))}
+                {booking.homeFeeKobo ? (
+                  <Line label="Home collection" value={formatNaira(booking.homeFeeKobo)} />
+                ) : null}
+                {booking.deliveryFeeKobo ? (
+                  <Line label="Hard-copy delivery" value={formatNaira(booking.deliveryFeeKobo)} />
+                ) : null}
+                <Line label="Service fee" value={formatNaira(booking.serviceFeeKobo)} />
+                <View className="border-border mt-1 flex-row items-baseline justify-between gap-4 border-t pt-3">
+                  <Text className="font-bold">Booking total</Text>
+                  <Text className="text-2xl font-extrabold">{formatNaira(booking.totalKobo)}</Text>
+                </View>
+                <Text className="text-muted-foreground text-xs leading-4.5">
+                  Your total includes only the selected tests and the listed fees.
+                </Text>
+              </Card>
 
-          <Card title="Payment summary">
-            <Line
-              label={
-                booking.refundStatus ? 'Refunded to wallet' : booking.paid ? 'Paid' : 'Amount due'
-              }
-              value={formatNaira(booking.totalKobo)}
-            />
-            {booking.refundStatus ? <Line label="Refund" value={booking.refundStatus} /> : null}
-          </Card>
+              <Card title="Payment summary">
+                <Line
+                  label={
+                    booking.refundStatus ? 'Refunded to wallet' : booking.paid ? 'Paid' : 'Amount due'
+                  }
+                  value={formatNaira(booking.totalKobo)}
+                />
+                {booking.refundStatus ? <Line label="Refund" value={booking.refundStatus} /> : null}
+              </Card>
+            </>
+          )}
         </>
       ) : null}
     </Sheet>

@@ -72,7 +72,7 @@ function copyFor(request: ShoppingRequest) {
     };
   }
   if (request.status === 'cancelled') {
-    return { eyebrow: 'Cancelled', title: 'You cancelled this request.', text: base };
+    return { eyebrow: 'Cancelled', title: 'This request was cancelled.', text: base };
   }
   return {
     eyebrow: ordered
@@ -569,7 +569,7 @@ export function OffersSheet({
       snapPoints={['92%']}
       eyebrow={copy?.eyebrow}
       title={copy?.title ?? ''}
-      subtitle={copy?.text}
+      subtitle={copy ? `${request?.startedBy ? `Started by ${request.startedBy.name}. ` : ''}${copy.text}` : undefined}
       footer={
         request ? (
           <View className="gap-3">
@@ -577,7 +577,7 @@ export function OffersSheet({
               {request.status === 'closed'
                 ? 'No pharmacy replied in time, so this request closed. Tap Reorder to send it again.'
                 : request.status === 'cancelled'
-                  ? 'You cancelled this request. Tap Reorder to send it again.'
+                  ? 'This request was cancelled. Tap Reorder to send it again.'
                   : request.status === 'expired'
                     ? 'These medicines are past their order window (1 month after they were prescribed or added).'
                     : closed

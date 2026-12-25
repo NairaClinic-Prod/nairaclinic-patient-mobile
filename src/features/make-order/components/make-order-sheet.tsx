@@ -147,11 +147,6 @@ export function MakeOrderSheet() {
   const [requestId, setRequestId] = React.useState<string | null>(null);
   const [labChosen, setLabChosen] = React.useState<LabResult | null>(null);
   const profile = useHomeProfile();
-  const checkout = useLabCheckout({
-    lab: labChosen,
-    collection: collection === 'home' ? 'home' : 'lab_visit',
-    location,
-  });
   const [sent, setSent] = React.useState<{
     mode: SentMode;
     name: string | null;
@@ -167,6 +162,14 @@ export function MakeOrderSheet() {
 
   const source: OrderSource | null =
     kind && sourceId ? (sourcesFor(kind).find((entry) => entry.id === sourceId) ?? null) : null;
+  // outside records are not NairaClinic consultations
+  const consultationId = source && !source.external ? source.id : undefined;
+  const checkout = useLabCheckout({
+    lab: labChosen,
+    collection: collection === 'home' ? 'home' : 'lab_visit',
+    location,
+    consultationId,
+  });
 
   const chooseSource = React.useCallback(
     (entry: OrderSource, names?: string[] | null, packs?: Record<string, number> | null) => {
@@ -387,6 +390,7 @@ export function MakeOrderSheet() {
       collection: collection === 'home' ? 'home' : 'lab_visit',
       tests: wanted.map((item) => item.name),
       ...(location.point ? { point: location.point } : {}),
+      ...(consultationId ? { consultationId } : {}),
       contactName:
         [row?.patientProfile?.firstName, row?.patientProfile?.lastName].filter(Boolean).join(' ') ||
         'Patient',

@@ -4,6 +4,7 @@ const id = (value: string) => encodeURIComponent(value);
 export const ORDER_ENDPOINTS = {
   orders: '/patient/me/pharmacy-requests',
   cancelOrder: (orderId: string) => `/patient/me/pharmacy-requests/${id(orderId)}/cancel`,
+  receipt: (orderId: string) => `/patient/me/pharmacy-requests/${id(orderId)}/receipt`,
   deliveryTracking: (reference: string) => `/deliveries/${id(reference)}`,
   requests: '/patient/me/pharmacy-shopping-requests',
   request: (requestId: string) => `/patient/me/pharmacy-shopping-requests/${id(requestId)}`,
