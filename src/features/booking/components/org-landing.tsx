@@ -9,7 +9,6 @@ import * as React from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { DoctorProfile, OrgLandingPage } from '../types';
 import { useUniwind } from 'uniwind';
-import { withSample } from '../org-sample';
 import { naira } from '../utils';
 import { DoctorAvatar } from './doctor-avatar';
 
@@ -28,8 +27,8 @@ function statIcon(label: string) {
 }
 
 // An organization's own page above the booking steps, with the same sections as its web address.
-export function OrgLanding({ doctor, page: saved }: { doctor: DoctorProfile; page: OrgLandingPage }) {
-  const { page, bio } = withSample(saved, doctor.bio ?? '');
+export function OrgLanding({ doctor, page }: { doctor: DoctorProfile; page: OrgLandingPage }) {
+  const bio = doctor.bio?.trim() ?? '';
   const { theme: mode } = useUniwind();
   const { theme } = page;
   const side = theme[mode === 'dark' ? 'dark' : 'light'];
