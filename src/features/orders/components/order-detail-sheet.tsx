@@ -421,7 +421,7 @@ export function OrderDetailSheet({
             {delivery && order.status === 'accepted' ? (
               <Text className="text-muted-foreground border-border bg-muted/30 rounded-2xl border px-4 py-3 text-[13px] leading-5">
                 A rider is booked automatically as soon as the pharmacy accepts your order. If it
-                rejects the order, you are refunded in full.
+                rejects the order, {order.orderedBy ? `${order.orderedBy.name} is` : 'you are'} refunded in full.
               </Text>
             ) : null}
 
@@ -441,14 +441,14 @@ export function OrderDetailSheet({
             ) : null}
 
             {order.status === 'cancelled' && order.refundStatus === 'refunded_to_wallet' ? (
-              <Notice title="Money added to your wallet">
-                <NoticeText>{`${paidTotal} from this order is in your NairaClinic wallet.`}</NoticeText>
+              <Notice title={order.orderedBy ? 'Payment refunded' : 'Money added to your wallet'}>
+                <NoticeText>{`${paidTotal} from this order is in ${order.orderedBy ? `${order.orderedBy.name}'s` : 'your'} NairaClinic wallet.`}</NoticeText>
               </Notice>
             ) : null}
             {order.status === 'cancelled' && order.refundStatus === 'refunded_to_org' ? (
-              <Notice title="Returned to your health plan">
+              <Notice title={order.orderedBy ? 'Payment refunded' : 'Returned to your health plan'}>
                 <NoticeText>
-                  {`${paidTotal} from this order went back to your organisation's credit.`}
+                  {`${paidTotal} from this order went back to ${order.orderedBy ? `${order.orderedBy.name}'s health plan` : "your organisation's credit"}.`}
                 </NoticeText>
               </Notice>
             ) : null}
@@ -458,9 +458,9 @@ export function OrderDetailSheet({
                 <NoticeText>
                   {`${order.declineReason ?? 'No reason given.'}${
                     order.refundStatus === 'refunded'
-                      ? ' Your payment has been refunded.'
+                      ? ` ${order.orderedBy ? 'The' : 'Your'} payment has been refunded.`
                       : order.refundStatus
-                        ? ' Your refund is being processed.'
+                        ? ` ${order.orderedBy ? 'The' : 'Your'} refund is being processed.`
                         : ''
                   }`}
                 </NoticeText>

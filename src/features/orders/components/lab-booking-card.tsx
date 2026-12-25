@@ -58,7 +58,7 @@ export function LabBookingCard({
         </Text>
       ) : null}
       <View className="flex-row items-center justify-between gap-3 border-t border-border pt-4">
-        <Text className="text-xl font-extrabold">{booking.orderedBy ? '' : formatNaira(booking.totalKobo)}</Text>
+        <Text className="text-xl font-extrabold">{formatNaira(booking.totalKobo)}</Text>
         <View className="flex-row gap-2">
           {booking.results.length ? (
             <ActionButton

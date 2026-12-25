@@ -519,46 +519,42 @@ export function LabBookingSheet({
             </Card>
           ) : null}
 
-          {booking.orderedBy ? null : (
-            <>
-              <Card title={booking.labName}>
-                {packaged ? (
-                  <Line label={booking.packageName ?? 'Package'} value={formatNaira(booking.testsKobo)} />
-                ) : null}
-                {booking.items.map((item) => (
-                  <Line
-                    key={item.id}
-                    label={item.name}
-                    value={packaged ? 'Included' : formatNaira(item.priceKobo)}
-                  />
-                ))}
-                {booking.homeFeeKobo ? (
-                  <Line label="Home collection" value={formatNaira(booking.homeFeeKobo)} />
-                ) : null}
-                {booking.deliveryFeeKobo ? (
-                  <Line label="Hard-copy delivery" value={formatNaira(booking.deliveryFeeKobo)} />
-                ) : null}
-                <Line label="Service fee" value={formatNaira(booking.serviceFeeKobo)} />
-                <View className="border-border mt-1 flex-row items-baseline justify-between gap-4 border-t pt-3">
-                  <Text className="font-bold">Booking total</Text>
-                  <Text className="text-2xl font-extrabold">{formatNaira(booking.totalKobo)}</Text>
-                </View>
-                <Text className="text-muted-foreground text-xs leading-4.5">
-                  Your total includes only the selected tests and the listed fees.
-                </Text>
-              </Card>
+          <Card title={booking.labName}>
+            {packaged ? (
+              <Line label={booking.packageName ?? 'Package'} value={formatNaira(booking.testsKobo)} />
+            ) : null}
+            {booking.items.map((item) => (
+              <Line
+                key={item.id}
+                label={item.name}
+                value={packaged ? 'Included' : formatNaira(item.priceKobo)}
+              />
+            ))}
+            {booking.homeFeeKobo ? (
+              <Line label="Home collection" value={formatNaira(booking.homeFeeKobo)} />
+            ) : null}
+            {booking.deliveryFeeKobo ? (
+              <Line label="Hard-copy delivery" value={formatNaira(booking.deliveryFeeKobo)} />
+            ) : null}
+            <Line label="Service fee" value={formatNaira(booking.serviceFeeKobo)} />
+            <View className="border-border mt-1 flex-row items-baseline justify-between gap-4 border-t pt-3">
+              <Text className="font-bold">Booking total</Text>
+              <Text className="text-2xl font-extrabold">{formatNaira(booking.totalKobo)}</Text>
+            </View>
+            <Text className="text-muted-foreground text-xs leading-4.5">
+              Your total includes only the selected tests and the listed fees.
+            </Text>
+          </Card>
 
-              <Card title="Payment summary">
-                <Line
-                  label={
-                    booking.refundStatus ? 'Refunded to wallet' : booking.paid ? 'Paid' : 'Amount due'
-                  }
-                  value={formatNaira(booking.totalKobo)}
-                />
-                {booking.refundStatus ? <Line label="Refund" value={booking.refundStatus} /> : null}
-              </Card>
-            </>
-          )}
+          <Card title="Payment summary">
+            <Line
+              label={
+                booking.refundStatus ? 'Refunded to wallet' : booking.paid ? 'Paid' : 'Amount due'
+              }
+              value={formatNaira(booking.totalKobo)}
+            />
+            {booking.refundStatus ? <Line label="Refund" value={booking.refundStatus} /> : null}
+          </Card>
         </>
       ) : null}
     </Sheet>
