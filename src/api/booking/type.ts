@@ -7,6 +7,19 @@ export type DoctorRate = {
 
 export type BusinessInfo = { address: string; city: string; state: string; openingHours: string };
 
+type WithPhoto = { photoUrl?: string | null };
+type Shades = { primary: string; onPrimary: string; accent: string; page: string; soft: string; softer: string; onSoft: string; border: string };
+export type OrgTheme = { main: string; onMain: string; second: string; onSecond: string; secondEnd: string; light: Shades; dark: Shades };
+
+export type OrgLandingPage = {
+  theme: OrgTheme;
+  hero: { title?: string; text?: string; bookLabel?: string; moreLabel?: string; background: WithPhoto } & WithPhoto;
+  stats: { value: string; label: string }[];
+  about: { title?: string; points: string[] } & WithPhoto;
+  services: { title?: string; text?: string; items: { name: string; text?: string }[] } & WithPhoto;
+  experts: { title?: string; text?: string; items: ({ name: string; role?: string; years?: number | null; about?: string } & WithPhoto)[] };
+};
+
 export type DoctorProfile = {
   userId: string;
   slug: string;
@@ -24,6 +37,7 @@ export type DoctorProfile = {
   inPersonRates: DoctorRate[];
   practiceAddress: string | null;
   business: BusinessInfo | null;
+  landing: OrgLandingPage | null;
   serviceFeeNgn: number;
   acceptingBookings: boolean;
 };
@@ -34,6 +48,7 @@ export type DoctorReply = {
     legalName?: string | null;
     organizationName?: string | null;
     business?: BusinessInfo | null;
+    landing?: OrgLandingPage | null;
     specialty?: string | null;
     bio?: string | null;
     currentWorkPlace?: string | null;

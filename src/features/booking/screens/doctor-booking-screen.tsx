@@ -24,6 +24,8 @@ import { BookingSuccess } from '../components/booking-success';
 import { DetailsCard } from '../components/details-card';
 import { DoctorHeader } from '../components/doctor-header';
 import { IN_PERSON_OPTION, KindPicker, VIDEO_OPTION } from '../components/kind-picker';
+import { OrgFooter } from '../components/org-footer';
+import { OrgLanding } from '../components/org-landing';
 import { PaymentOptions, usePayment } from '../components/payment-options';
 import { PriceSummary, totalOf } from '../components/price-summary';
 import { RatePicker } from '../components/rate-picker';
@@ -262,6 +264,7 @@ export function DoctorBookingScreen() {
   return (
     <SubScreen title="Book a visit" footer={footer}>
       <View className="gap-4">
+        {doctor.landing ? <OrgLanding doctor={doctor} page={doctor.landing} /> : null}
         <DoctorHeader doctor={doctor} />
 
         {!doctor.acceptingBookings ? (
@@ -421,6 +424,7 @@ export function DoctorBookingScreen() {
             ) : null}
           </>
         )}
+        <OrgFooter doctor={doctor} />
       </View>
     </SubScreen>
   );

@@ -30,6 +30,7 @@ type ActionButtonProps = {
   accessibilityLabel?: string;
   className?: string;
   textClassName?: string;
+  tint?: { box?: string; border?: string; text: string };
   onPress?: () => void;
 };
 
@@ -42,6 +43,7 @@ export function ActionButton({
   accessibilityLabel,
   className,
   textClassName,
+  tint,
   onPress,
 }: ActionButtonProps) {
   const small = size === 'sm';
@@ -55,7 +57,7 @@ export function ActionButton({
       disabled={disabled}
       hitSlop={label ? undefined : small ? 4 : 0}
       onPress={onPress}
-      style={fill ? { flexGrow: 1, flexBasis: '45%' } : undefined}
+      style={[fill && { flexGrow: 1, flexBasis: '45%' }, tint?.box ? { backgroundColor: tint.box } : null, tint?.border ? { borderColor: tint.border } : null]}
       className={cn(
         'flex-row items-center justify-center gap-1.5 rounded-full',
         label
@@ -77,6 +79,7 @@ export function ActionButton({
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.8}
+          style={tint ? { color: tint.text } : undefined}
           className={cn(
             'shrink text-center font-bold',
             small ? 'text-xs' : 'text-[13px]',

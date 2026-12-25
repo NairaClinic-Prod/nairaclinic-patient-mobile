@@ -1,4 +1,4 @@
-export type { DoctorProfile } from '@/api/booking';
+export type { DoctorProfile, OrgLandingPage } from '@/api/booking';
 
 export type ConsultKind = 'video' | 'in_person';
 

@@ -42,7 +42,7 @@ export function DoctorHeader({ doctor }: { doctor: DoctorProfile }) {
           </View>
         </View>
       </View>
-      {doctor.bio ? (
+      {doctor.bio && !doctor.landing ? (
         <Text className="text-[13px] leading-5 text-muted-foreground">{doctor.bio}</Text>
       ) : null}
       {doctor.business ? (

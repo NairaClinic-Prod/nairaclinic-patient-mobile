@@ -49,6 +49,7 @@ function toProfile(reply: DoctorReply, slug: string): DoctorProfile {
     inPersonRates: practiceAddress ? rates.filter((rate) => rate.type === 'in_person') : [],
     practiceAddress,
     business: doctor.business ?? null,
+    landing: doctor.landing ?? null,
     serviceFeeNgn: serviceFeeNgn ?? 0,
     acceptingBookings: acceptingBookings ?? true,
   };
