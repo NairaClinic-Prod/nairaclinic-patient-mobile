@@ -6,7 +6,7 @@ import { Reveal } from '@/components/shared/reveal';
 import { SegmentedControl } from '@/components/shared/segmented-control';
 import { SubScreen } from '@/components/shared/sub-screen';
 import { Text } from '@/components/ui/text';
-import { drName } from '@/features/home/utils';
+import { providerName } from '@/features/home/utils';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CalendarOff, CloudOff, UserRoundX } from 'lucide-react-native';
@@ -147,7 +147,7 @@ export function DoctorBookingScreen() {
       });
       if (result.status === 'booked') {
         setBooked([
-          ['Doctor', drName(doctor.name)],
+          ['Doctor', providerName(doctor)],
           ['Type', activeKind === 'in_person' ? 'In person' : 'Video call'],
           ['Date', longDay(new Date(slot.startsAt))],
           ['Time', `${clock(slot.startsAt)} – ${clock(slot.endsAt)}`],
@@ -223,7 +223,7 @@ export function DoctorBookingScreen() {
       <SubScreen title="Booked">
         <BookingSuccess
           title="You're booked"
-          text={`Your visit with ${drName(doctor.name)} is confirmed. We'll remind you before it starts.`}
+          text={`Your visit with ${providerName(doctor)} is confirmed. We'll remind you before it starts.`}
           rows={booked}
         />
       </SubScreen>

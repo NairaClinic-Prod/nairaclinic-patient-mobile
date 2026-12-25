@@ -35,7 +35,8 @@ function toProfile(reply: DoctorReply, slug: string): DoctorProfile {
   return {
     userId: doctor.userId,
     slug: doctor.bookingSlug ?? slug,
-    name: doctor.legalName?.trim() || 'Doctor',
+    name: doctor.organizationName?.trim() || doctor.legalName?.trim() || 'Doctor',
+    isOrganization: Boolean(doctor.organizationName?.trim()),
     specialty: specialtyLabel(doctor.specialty),
     bio: doctor.bio?.trim() || null,
     workplace: doctor.currentWorkPlace?.trim() || null,
@@ -47,6 +48,7 @@ function toProfile(reply: DoctorReply, slug: string): DoctorProfile {
     videoRates: rates.filter((rate) => (rate.type ?? 'video') === 'video'),
     inPersonRates: practiceAddress ? rates.filter((rate) => rate.type === 'in_person') : [],
     practiceAddress,
+    business: doctor.business ?? null,
     serviceFeeNgn: serviceFeeNgn ?? 0,
     acceptingBookings: acceptingBookings ?? true,
   };

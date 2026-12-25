@@ -19,6 +19,10 @@ export function drName(name: string) {
   return `Dr. ${displayName(name).replace(/^dr\.?\s+/i, '')}`;
 }
 
+// an organisation keeps its own name; only a person gets "Dr."
+export const providerName = (provider: { name: string; isOrganization?: boolean }) =>
+  provider.isOrganization ? provider.name : drName(provider.name);
+
 export function displaySpecialty(raw: string | null | undefined) {
   if (!raw?.trim()) return 'General practice';
   const text = raw.trim().replace(/_/g, ' ');

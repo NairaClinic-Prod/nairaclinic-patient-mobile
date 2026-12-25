@@ -1,9 +1,9 @@
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
-import { drName } from '@/features/home/utils';
+import { providerName } from '@/features/home/utils';
 import { VerifiedBadge } from '@/components/shared/verified-badge';
-import { MapPin, Plus, Star } from 'lucide-react-native';
+import { Clock, MapPin, Plus, Star } from 'lucide-react-native';
 import { View } from 'react-native';
 import type { DoctorProfile } from '../types';
 import { useCareTeamAdd } from '../hooks/use-care-team-add';
@@ -23,7 +23,7 @@ export function DoctorHeader({ doctor }: { doctor: DoctorProfile }) {
         <View className="min-w-0 flex-1 gap-0.5">
           <View className="flex-row items-center gap-1.5">
             <Text className="shrink text-lg font-extrabold tracking-tight" numberOfLines={1}>
-              {drName(doctor.name)}
+              {providerName(doctor)}
             </Text>
             <VerifiedBadge size={20} />
           </View>
@@ -45,7 +45,23 @@ export function DoctorHeader({ doctor }: { doctor: DoctorProfile }) {
       {doctor.bio ? (
         <Text className="text-[13px] leading-5 text-muted-foreground">{doctor.bio}</Text>
       ) : null}
-      {doctor.workplace ? (
+      {doctor.business ? (
+        <View className="gap-1.5">
+          <View className="flex-row gap-1.5">
+            <Icon as={MapPin} className="mt-0.5 size-3.5 text-muted-foreground" />
+            <Text className="flex-1 text-xs text-muted-foreground">
+              {[doctor.business.address, doctor.business.city, doctor.business.state]
+                .filter((part, i, all) => part && !all.slice(0, i).some((before) => before.toLowerCase().includes(part.toLowerCase())))
+                .join(', ')}
+            </Text>
+          </View>
+          <View className="flex-row gap-1.5">
+            <Icon as={Clock} className="mt-0.5 size-3.5 text-muted-foreground" />
+            <Text className="flex-1 text-xs text-muted-foreground">{doctor.business.openingHours}</Text>
+          </View>
+        </View>
+      ) : null}
+      {doctor.workplace && !doctor.business ? (
         <View className="flex-row items-center gap-1.5">
           <Icon as={MapPin} className="size-3.5 text-muted-foreground" />
           <Text className="text-xs text-muted-foreground">{doctor.workplace}</Text>

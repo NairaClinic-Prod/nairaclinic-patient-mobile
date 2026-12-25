@@ -5,11 +5,14 @@ export type DoctorRate = {
   label?: string | null;
 };
 
+export type BusinessInfo = { address: string; city: string; state: string; openingHours: string };
+
 export type DoctorProfile = {
   userId: string;
   slug: string;
   name: string;
   specialty: string;
+  isOrganization: boolean;
   bio: string | null;
   workplace: string | null;
   languages: string[];
@@ -20,6 +23,7 @@ export type DoctorProfile = {
   videoRates: DoctorRate[];
   inPersonRates: DoctorRate[];
   practiceAddress: string | null;
+  business: BusinessInfo | null;
   serviceFeeNgn: number;
   acceptingBookings: boolean;
 };
@@ -28,6 +32,8 @@ export type DoctorReply = {
   doctor: {
     userId: string;
     legalName?: string | null;
+    organizationName?: string | null;
+    business?: BusinessInfo | null;
     specialty?: string | null;
     bio?: string | null;
     currentWorkPlace?: string | null;
