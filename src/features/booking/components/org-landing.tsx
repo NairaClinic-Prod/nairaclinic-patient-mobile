@@ -184,7 +184,7 @@ function Hero({ theme: { main, onMain }, name, hero, photoUrl, onBook, onMore }:
         </>
       ) : null}
       <View className="gap-2 p-5 pt-7">
-        {hero.title ? <Text className="text-[13px] font-semibold" style={text}>{name}</Text> : null}
+        {/* {hero.title ? <Text className="text-[13px] font-semibold" style={text}>{name}</Text> : null} */}
         <Text className="text-2xl font-extrabold tracking-tight" style={text}>{hero.title || name}</Text>
         <Text className="text-[14px] leading-5" style={text}>
           {hero.text || 'Choose a time that suits you and book your visit online.'}
