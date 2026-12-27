@@ -1,4 +1,4 @@
-const { withDangerousMod, withEntitlementsPlist, withPodfile } = require('expo/config-plugins');
+const { withDangerousMod, withEntitlementsPlist, withPodfile, withProjectBuildGradle } = require('expo/config-plugins');
 const fs = require('fs');
 const path = require('path');
 
@@ -11,6 +11,23 @@ const withGoogleMapsPod = (config) =>
       /pod 'react-native-google-maps'/g,
       "pod 'react-native-maps/Google'"
     );
+    return current;
+  });
+
+// BlurView only exists on JitPack, but Gradle asks Maven first, and when Maven is busy (429) the Android build stops there.
+// This sends that one library straight to JitPack.
+const withBlurViewRepo = (config) =>
+  withProjectBuildGradle(config, (current) => {
+    const block = `allprojects {
+  repositories {
+    exclusiveContent {
+      forRepository { maven { url 'https://www.jitpack.io' } }
+      filter { includeGroup 'com.github.Dimezis' }
+    }
+`;
+    const { contents } = current.modResults;
+    if (!contents.includes('com.github.Dimezis'))
+      current.modResults.contents = contents.replace(/allprojects \{\s*repositories \{\n/, block);
     return current;
   });
 
@@ -48,7 +65,7 @@ const PRODUCTION_BUNDLE_ID = 'com.nairaclinic.mobile';
 // Adds the Google Maps key from .env to the native iOS and Android config, so the map is Google Maps and not Apple Maps.
 module.exports = ({ config }) => {
   const key = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ?? '';
-  return withoutPushLocally(withDevLauncherFix(withGoogleMapsPod({
+  return withoutPushLocally(withDevLauncherFix(withBlurViewRepo(withGoogleMapsPod({
     ...config,
     ios: {
       ...config.ios,
@@ -61,5 +78,5 @@ module.exports = ({ config }) => {
       ...(process.env.GOOGLE_SERVICES_JSON ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON } : {}),
       config: { ...config.android?.config, googleMaps: { apiKey: key } },
     },
-  })));
+  }))));
 };

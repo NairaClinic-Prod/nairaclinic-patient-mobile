@@ -1,4 +1,5 @@
 import { useColor } from '@/hooks/use-color';
+import { holdUpdates } from '@/lib/auto-update';
 import {
   BottomSheetBackdrop,
   BottomSheetModal,
@@ -48,6 +49,8 @@ export function BottomSheet({ open, onClose, snapPoints, children }: BottomSheet
       closeWhenShown.current = true;
     }
   }, [open]);
+
+  React.useEffect(() => (open ? holdUpdates() : undefined), [open]);
 
   const handleAnimate = React.useCallback((_from: number, to: number) => {
     shown.current = to >= 0;

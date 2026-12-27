@@ -93,6 +93,15 @@ export function resolveNotification(data: NotificationData): Target {
     return { path: '/membership' };
   if (kind === 'reminder' || text(data, 'reminderId')) return { path: '/reminders' };
   if (kind === 'topup') return { path: '/wallet' };
+  // the reminder is about booking the next visit, not about the old one it carries the id of
+  const slug = text(data, 'bookingLink')?.match(/\/doctor\/([^/?#]+)/)?.[1];
+  if (kind === 'followup_booking' && slug) return { path: `/book/doctor/${slug}` };
+  // a cancelled visit points to the doctor's booking page instead of the visit itself
+  const rebook = text(data, 'path') ?? '';
+  if (rebook.startsWith('/doctor/') || rebook === '/patients/consult') {
+    const target = fromWebPath(rebook);
+    if (target) return target;
+  }
   const consultationId = text(data, 'consultationId');
   if (consultationId) return consultation(consultationId);
   const path = text(data, 'path');

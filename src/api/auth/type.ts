@@ -46,6 +46,7 @@ export type ResetVerifyResponse = { token: string; phoneNumber: string };
 export type CheckRegistrationResponse = {
   isRegistered: boolean;
   registeredAsOtherType: boolean;
+  hasPin?: boolean;
 };
 
 export type SignUpDetailsBody = {

@@ -31,7 +31,25 @@ export function usePinLogin() {
 }
 
 export function useSendSignUpCode() {
-  return useMutation({ mutationFn: authApi.sendSignUpCode });
+  return useMutation({
+    mutationFn: async (input: { phone: string }) => {
+      const account = await authApi.checkRegistration(input);
+      if (account.registeredAsOtherType) {
+        throw new ApiError(
+          'This number belongs to a different kind of account. Use another number.',
+          403
+        );
+      }
+      if (account.hasPin) {
+        throw new ApiError(
+          'This number already has an account. Log in instead.',
+          409,
+          'ACCOUNT_EXISTS'
+        );
+      }
+      await authApi.sendSignUpCode(input);
+    },
+  });
 }
 
 export type SignUpDraft = SignUpVerifyResponse;

@@ -1,6 +1,7 @@
 import { APP_LINK, PATIENT_APP_URL } from '@/constants/links';
 import { useQuery } from '@tanstack/react-query';
 import * as WebBrowser from 'expo-web-browser';
+import { holdUpdates } from '@/lib/auto-update';
 import { queryClient } from '../query-client';
 import { ApiError } from '../http';
 import { request } from '../client';
@@ -45,18 +46,23 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 // ephemeral (private) so iOS skips its "wants to use … to Sign In" consent prompt; Paystack does
 // not need the patient's Safari cookies.
 async function checkout(url: string, reference: string, onReturn?: () => void): Promise<boolean> {
+  const release = holdUpdates();
   try {
-    await WebBrowser.openAuthSessionAsync(url, APP_LINK, { preferEphemeralSession: true });
-  } catch {
-    await WebBrowser.openBrowserAsync(url, { dismissButtonStyle: 'close' });
+    try {
+      await WebBrowser.openAuthSessionAsync(url, APP_LINK, { preferEphemeralSession: true });
+    } catch {
+      await WebBrowser.openBrowserAsync(url, { dismissButtonStyle: 'close' });
+    }
+    onReturn?.();
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const result = await paymentsApi.verify(reference).catch(() => null);
+      if (result?.paid || result?.status === 'paid') return true;
+      if (attempt < 3) await wait(1500);
+    }
+    return false;
+  } finally {
+    release();
   }
-  onReturn?.();
-  for (let attempt = 0; attempt < 4; attempt++) {
-    const result = await paymentsApi.verify(reference).catch(() => null);
-    if (result?.paid || result?.status === 'paid') return true;
-    if (attempt < 3) await wait(1500);
-  }
-  return false;
 }
 
 export type PayRequest = {

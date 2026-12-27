@@ -50,6 +50,8 @@ export function PushHost() {
     const id = last.notification.request.identifier;
     if (handled.current === id) return;
     handled.current = id;
+    // forgotten once used, so a restart or a new sign-in doesn't open it again
+    Notifications.clearLastNotificationResponse();
     openNotification(last.notification.request.content.data);
   }, [last]);
 

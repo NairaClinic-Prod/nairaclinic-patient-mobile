@@ -6,6 +6,7 @@ import { BiometricsOfferSheet } from '@/features/auth/components/biometrics-offe
 import { SignOutSheet } from '@/features/auth/components/sign-out-sheet';
 import { SessionGate } from '@/features/auth/components/session-gate';
 import { bootSession, useSession } from '@/lib/auth/session';
+import { useAutoUpdate } from '@/lib/auto-update';
 import { FONT_FILES } from '@/lib/fonts';
 import { NAV_THEME } from '@/lib/theme';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
@@ -35,6 +36,7 @@ export default function RootLayout() {
   const { theme } = useUniwind();
   const [fontsLoaded, fontError] = useFonts(FONT_FILES);
   const { status } = useSession();
+  useAutoUpdate();
 
   React.useEffect(() => {
     bootSession();

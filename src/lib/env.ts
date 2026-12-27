@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import * as Updates from 'expo-updates';
 
 export type AppEnv = 'local' | 'development' | 'production';
 
@@ -7,6 +8,8 @@ const clean = (value: string | undefined) => value?.trim().replace(/\/+$/, '') |
 // local: this Mac, on the same address the Expo server uses. development: the shared dev servers.
 // production: the live app. Set EXPO_PUBLIC_APP_ENV to choose; a debug build defaults to local.
 export const APP_ENV: AppEnv = (() => {
+  // a store build never leaves the live app, even if an update was published with the local .env
+  if (Updates.channel === 'production') return 'production';
   const chosen = process.env.EXPO_PUBLIC_APP_ENV;
   if (chosen === 'local' || chosen === 'development' || chosen === 'production') return chosen;
   return __DEV__ ? 'local' : 'production';

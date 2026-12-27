@@ -3,6 +3,14 @@
     "name": "Nairaclinic Patient Mobile",
     "slug": "nairaclinic-patient-mobile",
     "version": "1.0.0",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/0372441f-e8fa-4739-8647-3bf37c7057ae",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 5000
+    },
     "orientation": "portrait",
     "icon": "./assets/images/logo.png",
     "scheme": "nairaclinic-patient-mobile",
