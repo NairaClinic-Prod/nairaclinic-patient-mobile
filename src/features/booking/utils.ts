@@ -31,8 +31,15 @@ export const dayParts = (date: Date) => ({
 export const timeRange = (slot: Slot) => `${clock(slot.startsAt)} – ${clock(slot.endsAt)}`;
 
 // Gets the slug out of a pasted doctor link, or null if it is not one.
+// Reads the name from nairaclinic.com/doctor/<name> or an organization's own <name>.nairaclinic.com.
 export function slugFromLink(input: string) {
-  return input.trim().match(/\/doctor\/([A-Za-z0-9_-]+)/)?.[1] ?? null;
+  const text = input.trim();
+  const doctor = text.match(/\/doctor\/([A-Za-z0-9_-]+)/)?.[1];
+  if (doctor) return doctor;
+  const org = text
+    .match(/^(?:https?:\/\/)?([a-z0-9-]+)\.(?:nairaclinic\.com|localhost)(?=[:/?#]|$)/i)?.[1]
+    ?.toLowerCase();
+  return org && org !== 'www' ? org : null;
 }
 
 const dayKey = (date: Date) =>

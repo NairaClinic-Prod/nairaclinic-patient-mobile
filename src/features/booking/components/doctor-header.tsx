@@ -3,7 +3,7 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { providerName } from '@/features/home/utils';
 import { VerifiedBadge } from '@/components/shared/verified-badge';
-import { Clock, MapPin, Plus, Star } from 'lucide-react-native';
+import { Building2, Clock, MapPin, Plus, Star } from 'lucide-react-native';
 import { View } from 'react-native';
 import type { DoctorProfile } from '../types';
 import { useCareTeamAdd } from '../hooks/use-care-team-add';
@@ -11,6 +11,8 @@ import { DoctorAvatar } from './doctor-avatar';
 
 export function DoctorHeader({ doctor }: { doctor: DoctorProfile }) {
   const team = useCareTeamAdd();
+  const workplace =
+    doctor.workplace?.toLowerCase() === doctor.name.trim().toLowerCase() ? null : doctor.workplace;
   return (
     <View className="gap-4 rounded-2xl bg-card p-4">
       <View className="flex-row items-center gap-3.5">
@@ -61,10 +63,20 @@ export function DoctorHeader({ doctor }: { doctor: DoctorProfile }) {
           </View>
         </View>
       ) : null}
-      {doctor.workplace && !doctor.business ? (
-        <View className="flex-row items-center gap-1.5">
-          <Icon as={MapPin} className="size-3.5 text-muted-foreground" />
-          <Text className="text-xs text-muted-foreground">{doctor.workplace}</Text>
+      {!doctor.business && (workplace || doctor.practiceAddress) ? (
+        <View className="gap-1.5">
+          {workplace ? (
+            <View className="flex-row gap-1.5">
+              <Icon as={Building2} className="mt-0.5 size-3.5 text-muted-foreground" />
+              <Text className="flex-1 text-xs text-muted-foreground">{workplace}</Text>
+            </View>
+          ) : null}
+          {doctor.practiceAddress ? (
+            <View className="flex-row gap-1.5">
+              <Icon as={MapPin} className="mt-0.5 size-3.5 text-muted-foreground" />
+              <Text className="flex-1 text-xs text-muted-foreground">{doctor.practiceAddress}</Text>
+            </View>
+          ) : null}
         </View>
       ) : null}
       {team.ready && !team.isAdded(doctor.userId) ? (

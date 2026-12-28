@@ -1,7 +1,7 @@
 import { PressableScale } from '@/components/shared/pressable-scale';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
-import { drName } from '@/features/home/utils';
+import { providerName } from '@/features/home/utils';
 import { VerifiedBadge } from '@/components/shared/verified-badge';
 import { Check, ChevronRight, Plus, Star } from 'lucide-react-native';
 import { ActivityIndicator, View } from 'react-native';
@@ -23,7 +23,7 @@ export function DoctorCard({
     <PressableScale
       scaleTo={0.985}
       role="button"
-      accessibilityLabel={`${drName(doctor.name)}, ${doctor.specialty}`}
+      accessibilityLabel={`${providerName(doctor)}, ${doctor.specialty}`}
       onPress={onPress}
       className="flex-row items-center gap-3.5 rounded-2xl bg-card p-3.5">
       <DoctorAvatar
@@ -34,7 +34,7 @@ export function DoctorCard({
       <View className="min-w-0 flex-1 gap-0.5">
         <View className="flex-row items-center gap-1.5">
           <Text className="shrink text-[15px] font-bold" numberOfLines={1}>
-            {drName(doctor.name)}
+            {providerName(doctor)}
           </Text>
           <VerifiedBadge size={18} />
         </View>
@@ -65,7 +65,7 @@ export function DoctorCard({
             scaleTo={0.9}
             role="button"
             disabled={careTeam.adding}
-            accessibilityLabel={`Add ${drName(doctor.name)} to your care team`}
+            accessibilityLabel={`Add ${providerName(doctor)} to your care team`}
             onPress={careTeam.onAdd}
             className="size-9 items-center justify-center rounded-full bg-secondary">
             {careTeam.adding ? (

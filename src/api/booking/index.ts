@@ -33,7 +33,7 @@ export const useDoctorSearch = (query: string, enabled: boolean) =>
     queryKey: bookingKeys.search(query),
     queryFn: () => bookingApi.search(query),
     enabled,
-    staleTime: 30_000,
+    staleTime: 5 * 60_000,
   });
 
 export const useSpecialties = () =>

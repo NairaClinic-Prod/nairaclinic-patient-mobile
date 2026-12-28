@@ -27,6 +27,7 @@ export type DoctorSummary = {
   userId?: string;
   slug: string;
   name: string;
+  isOrganization?: boolean;
   specialty: string;
   languages: string[];
   rating?: number | null;

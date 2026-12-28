@@ -6,6 +6,7 @@ import { SegmentedControl } from '@/components/shared/segmented-control';
 import { SubScreen } from '@/components/shared/sub-screen';
 import { TextField } from '@/components/shared/text-field';
 import { Text } from '@/components/ui/text';
+import { displaySpecialty } from '@/features/home/utils';
 import { router } from 'expo-router';
 import { CloudOff, SearchX } from 'lucide-react-native';
 import * as React from 'react';
@@ -53,7 +54,8 @@ export function FindDoctorScreen() {
                   userId: doctor.userId,
                   slug: doctor.bookingSlug,
                   name: doctor.name,
-                  specialty: doctor.specialty?.replace(/_/g, ' ') || 'General practice',
+                  isOrganization: doctor.isOrganization,
+                  specialty: displaySpecialty(doctor.specialty),
                   languages: doctor.languages,
                   isOnline: doctor.isOnline,
                   photoUrl: doctor.photoUrl ?? null,
@@ -67,12 +69,12 @@ export function FindDoctorScreen() {
   const idle = mode === 'name' ? query.length < MIN_QUERY : !link.trim();
   const loading =
     mode === 'name'
-      ? query.length >= MIN_QUERY && (search.isFetching || debounced !== query)
-      : Boolean(slug) && linked.isFetching;
+      ? query.length >= MIN_QUERY && ((search.isFetching && !search.data) || debounced !== query)
+      : Boolean(slug) && linked.isFetching && !linked.data;
   const failed =
     mode === 'name'
-      ? search.isError
-      : linked.isError && !(linked.error instanceof ApiError && linked.error.status === 404);
+      ? search.isError && !search.data
+      : linked.isError && !linked.data && !(linked.error instanceof ApiError && linked.error.status === 404);
   const retry = () => (mode === 'name' ? search.refetch() : linked.refetch());
 
   const open = (target: string) => router.push(`/book/doctor/${target}`);
@@ -121,7 +123,7 @@ export function FindDoctorScreen() {
               : 'Paste the link a doctor shared with you.'}
           </Hint>
         ) : mode === 'link' && !slug ? (
-          <Hint>That doesn't look like a doctor's link. It should contain /doctor/.</Hint>
+          <Hint>That doesn't look like a doctor's or organization's link.</Hint>
         ) : loading ? (
           <View className="items-center py-10">
             <ActivityIndicator />

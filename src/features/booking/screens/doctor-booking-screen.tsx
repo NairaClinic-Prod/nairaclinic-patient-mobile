@@ -311,25 +311,22 @@ export function DoctorBookingScreen() {
               </View>
             ) : null}
 
-            {!planMode && kinds.length > 1 ? (
+            {!planMode && kinds.length ? (
               <View className="gap-3 rounded-2xl bg-card p-4">
                 <Text className="text-[15px] font-bold">Consultation type</Text>
                 <KindPicker
-                  options={[VIDEO_OPTION, IN_PERSON_OPTION]}
-                  value={kind}
+                  options={[VIDEO_OPTION, IN_PERSON_OPTION].filter((option) =>
+                    kinds.includes(option.value)
+                  )}
+                  value={activeKind}
                   onChange={(next) => {
+                    if (next === activeKind) return;
                     setKind(next);
                     setRateIndex(null);
                     setDayKey(null);
                     setSlotId(null);
                   }}
                 />
-                {visitArea}
-              </View>
-            ) : null}
-            {kinds.length === 1 && visitArea ? (
-              <View className="gap-3 rounded-2xl bg-card p-4">
-                <Text className="text-[15px] font-bold">In-person visit</Text>
                 {visitArea}
               </View>
             ) : null}

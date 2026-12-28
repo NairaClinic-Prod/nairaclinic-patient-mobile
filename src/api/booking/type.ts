@@ -70,6 +70,7 @@ export type DoctorSearchResult = {
   id: string;
   userId: string;
   name: string;
+  isOrganization?: boolean;
   specialty: string | null;
   languages: string[];
   photoUrl: string | null;
