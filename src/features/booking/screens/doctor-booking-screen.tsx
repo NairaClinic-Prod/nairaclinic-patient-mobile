@@ -5,11 +5,12 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { Reveal } from '@/components/shared/reveal';
 import { SegmentedControl } from '@/components/shared/segmented-control';
 import { SubScreen } from '@/components/shared/sub-screen';
+import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { providerName } from '@/features/home/utils';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
-import { CalendarOff, CloudOff, UserRoundX } from 'lucide-react-native';
+import { CalendarOff, CloudOff, MapPin, UserRoundX } from 'lucide-react-native';
 import * as React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import {
@@ -24,8 +25,6 @@ import { BookingSuccess } from '../components/booking-success';
 import { DetailsCard } from '../components/details-card';
 import { DoctorHeader } from '../components/doctor-header';
 import { IN_PERSON_OPTION, KindPicker, VIDEO_OPTION } from '../components/kind-picker';
-import { OrgFooter } from '../components/org-footer';
-import { OrgLanding } from '../components/org-landing';
 import { PaymentOptions, usePayment } from '../components/payment-options';
 import { PriceSummary, totalOf } from '../components/price-summary';
 import { RatePicker } from '../components/rate-picker';
@@ -261,10 +260,19 @@ export function DoctorBookingScreen() {
     </View>
   );
 
+  const visitArea =
+    activeKind === 'in_person' && doctor.practiceAddress ? (
+      <View className="flex-row gap-1.5">
+        <Icon as={MapPin} className="mt-0.5 size-3.5 text-primary" />
+        <Text className="flex-1 text-xs leading-4.5 text-muted-foreground">
+          {doctor.practiceAddress}
+        </Text>
+      </View>
+    ) : null;
+
   return (
     <SubScreen title="Book a visit" footer={footer}>
       <View className="gap-4">
-        {doctor.landing ? <OrgLanding doctor={doctor} page={doctor.landing} /> : null}
         <DoctorHeader doctor={doctor} />
 
         {!doctor.acceptingBookings ? (
@@ -316,11 +324,13 @@ export function DoctorBookingScreen() {
                     setSlotId(null);
                   }}
                 />
-                {kind === 'in_person' && doctor.practiceAddress ? (
-                  <Text className="text-xs leading-4.5 text-muted-foreground">
-                    {doctor.practiceAddress}
-                  </Text>
-                ) : null}
+                {visitArea}
+              </View>
+            ) : null}
+            {kinds.length === 1 && visitArea ? (
+              <View className="gap-3 rounded-2xl bg-card p-4">
+                <Text className="text-[15px] font-bold">In-person visit</Text>
+                {visitArea}
               </View>
             ) : null}
 
@@ -424,7 +434,6 @@ export function DoctorBookingScreen() {
             ) : null}
           </>
         )}
-        <OrgFooter doctor={doctor} />
       </View>
     </SubScreen>
   );
