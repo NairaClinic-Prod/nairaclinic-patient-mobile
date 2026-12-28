@@ -3,6 +3,7 @@ import { Text } from '@/components/ui/text';
 import { BottomSheetTextInput } from '@/components/ui/bottom-sheet';
 import { useColor } from '@/hooks/use-color';
 import { FONT } from '@/lib/fonts';
+import { useBottomSheetInternal } from '@gorhom/bottom-sheet';
 import * as React from 'react';
 import { View, TextInput, type HostInstance, type TextInputProps } from 'react-native';
 
@@ -33,7 +34,9 @@ export function TextField({
   const color = useColor();
   const frame = React.useRef<HostInstance>(null);
   const sheetScroll = useSheetScroll();
-  const Input = (sheet ? BottomSheetTextInput : TextInput) as typeof TextInput;
+  // the sheet input crashes on a normal page, and some fields are used in both places
+  const inSheet = useBottomSheetInternal(true) !== null;
+  const Input = (sheet && inSheet ? BottomSheetTextInput : TextInput) as typeof TextInput;
 
   return (
     <View ref={frame} className="gap-1.5">
