@@ -9,6 +9,7 @@ export const KEYS = {
   biometrics: 'nc_biometrics',
   lastPhone: 'nc_last_phone',
   biometricsOffered: 'nc_biometrics_offered',
+  screens: 'nc_screens_key',
 } as const;
 
 type Key = (typeof KEYS)[keyof typeof KEYS];

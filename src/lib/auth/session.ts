@@ -1,6 +1,7 @@
 import type { AuthUser, RefreshResponse, SessionTokens } from '@/api/auth/type';
 import { ApiError, send } from '@/api/http';
 import { queryClient } from '@/api/query-client';
+import { forgetScreens, keepScreensFor, restoreScreens } from '@/api/saved-screens';
 import { forgetPush } from '@/lib/push';
 import { createStore, hydrateStores, resetAccountStores } from '@/lib/store';
 import { biometricSupport, confirmWithBiometrics } from './biometrics';
@@ -22,6 +23,7 @@ type StoredSession = { token: string; refreshToken: string; expiresAt: string; u
 
 const REFRESH_EARLY_MS = 2 * 60 * 1000;
 const LOGOUT_WAIT_MS = 4000;
+const RESTORE_WAIT_MS = 400;
 
 const store = createStore<SessionState>({
   status: 'booting',
@@ -62,6 +64,13 @@ function releaseWaiters() {
   waiting.forEach((resolve) => resolve());
 }
 
+// The saved screens are worth a moment's wait, never a slow start.
+const showLastScreens = (userId: string) =>
+  Promise.race([
+    restoreScreens(userId),
+    new Promise((resolve) => setTimeout(resolve, RESTORE_WAIT_MS)),
+  ]);
+
 async function wipe(expired: boolean) {
   tokens = null;
   persisted = false;
@@ -70,6 +79,7 @@ async function wipe(expired: boolean) {
     removeSecure(KEYS.session),
     removeSecure(KEYS.biometrics),
     resetAccountStores(),
+    forgetScreens(),
   ]);
   queryClient.clear();
   const returning = Boolean(await readSecure<string>(KEYS.lastPhone));
@@ -144,6 +154,8 @@ export async function bootSession() {
   persisted = true;
   const support = biometricsOn ? await biometricSupport() : null;
   const lockIt = Boolean(biometricsOn && support?.available);
+  // A locked app opens its saved screens only after Face ID.
+  if (!lockIt) await showLastScreens(stored.user.id);
 
   store.set({
     status: lockIt ? 'locked' : 'signedIn',
@@ -168,8 +180,11 @@ export async function signIn(
   const user = { id: session.user.id, userType: session.user.userType, phone: session.user.phone };
   store.set({ status: 'signedIn', user, biometrics: false, expired: false, returning: true });
   if (user.phone) await writeSecure(KEYS.lastPhone, user.phone).catch(() => undefined);
-  if (persisted) await persist();
-  else await removeSecure(KEYS.session);
+  await forgetScreens();
+  if (persisted) {
+    keepScreensFor(user.id);
+    await persist();
+  } else await removeSecure(KEYS.session);
   await removeSecure(KEYS.biometrics);
 }
 
@@ -210,6 +225,9 @@ export async function unlockSession(): Promise<{ ok: boolean; error?: string }> 
   if (store.get().status !== 'locked') return { ok: true };
   const result = await confirmWithBiometrics('Unlock NairaClinic');
   if (!result.ok) return { ok: false, error: result.error };
+  const { user } = store.get();
+  if (user) await showLastScreens(user.id);
+  if (store.get().status !== 'locked') return { ok: true };
   store.set({ ...store.get(), status: 'signedIn' });
   releaseWaiters();
   refresh().catch(() => undefined);
@@ -226,6 +244,8 @@ export async function enableBiometrics(): Promise<{ ok: boolean; error?: string 
   if (!result.ok) return { ok: false, error: result.error };
   persisted = true;
   await persist();
+  const { user } = store.get();
+  if (user) keepScreensFor(user.id);
   await writeSecure(KEYS.biometrics, true);
   store.set({ ...store.get(), biometrics: true });
   return { ok: true };
