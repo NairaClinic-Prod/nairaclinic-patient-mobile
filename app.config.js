@@ -49,13 +49,14 @@ const withDevLauncherFix = (config) =>
     },
   ]);
 
-// A free personal Apple team can't sign push notifications, so local Xcode builds leave push out.
-// EAS builds sign with the company team and keep it. Set LOCAL_PUSH=1 before prebuild to keep it in a local build signed by a paid team.
+// A free personal Apple team can't sign push notifications or website links, so local Xcode builds leave both out.
+// EAS builds sign with the company team and keep them. Set LOCAL_PUSH=1 before prebuild to keep them in a local build signed by a paid team.
 const withoutPushLocally = (config) =>
   process.env.EAS_BUILD || process.env.LOCAL_PUSH === '1'
     ? config
     : withEntitlementsPlist(config, (current) => {
         delete current.modResults['aps-environment'];
+        delete current.modResults['com.apple.developer.associated-domains'];
         return current;
       });
 

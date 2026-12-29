@@ -31,6 +31,9 @@
       },
       "bundleIdentifier": "com.jay-tech.nairaclinic-patient-mobile",
       "appleTeamId": "94324ZRMM3",
+      "associatedDomains": [
+        "applinks:www.nairaclinic.com"
+      ],
       "googleServicesFile": "./GoogleService-Info.plist"
     },
     "android": {
@@ -50,6 +53,23 @@
         "android.permission.FOREGROUND_SERVICE_MICROPHONE",
         "android.permission.WAKE_LOCK",
         "android.permission.POST_NOTIFICATIONS"
+      ],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "www.nairaclinic.com",
+              "pathPrefix": "/go/"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
       ],
       "package": "com.nairaclinic.mobile",
       "googleServicesFile": "./google-services.json"

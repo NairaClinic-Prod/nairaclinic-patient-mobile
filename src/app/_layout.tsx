@@ -54,6 +54,7 @@ export default function RootLayout() {
             <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
             <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
               <Stack.Screen name="index" />
+              <Stack.Screen name="go/[code]" />
               <Stack.Protected guard={!signedIn}>
                 <Stack.Screen name="auth/login" />
                 <Stack.Screen name="auth/sign-up" />

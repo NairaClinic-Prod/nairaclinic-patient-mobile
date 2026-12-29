@@ -43,9 +43,11 @@ function fromWebPath(webPath: string): Target | null {
   if (pathname.startsWith('/order/')) return { path: '/orders' };
   const map: Record<string, string> = {
     '/patients': '/home',
+    '/patients/dashboard': '/home',
     '/patients/consult': '/book',
     '/patients/orders': '/orders',
     '/patients/labs': '/lab',
+    '/patients/record': '/records',
     '/patients/records': '/records',
     '/patients/care-plan': '/records',
     '/patients/wallet': '/wallet',
@@ -150,13 +152,23 @@ async function openLinkedOrder(code: string) {
 
 const linkedOrderCode = (data: NotificationData) => text(data, 'path')?.match(/^\/order\/([^/?#]+)/)?.[1] ?? null;
 
+// Opens the screen for a patient website address, such as the page behind a WhatsApp button.
+export function openWebPath(webPath: string) {
+  const code = webPath.match(/^\/order\/([^/?#]+)/)?.[1];
+  if (code) return void openLinkedOrder(code);
+  goTo(fromWebPath(webPath) ?? { path: '/notifications' });
+}
+
+function goTo(target: Target) {
+  if (target.path === '/home') goToMain('/home');
+  else openPath(target.path);
+  if (target.then) setTimeout(target.then, 350);
+}
+
 export const notificationTarget = (data: NotificationData) => resolveNotification(data).path;
 
 export function openNotification(data: NotificationData) {
   const code = linkedOrderCode(data);
   if (code) return void openLinkedOrder(code);
-  const target = resolveNotification(data);
-  if (target.path === '/home') goToMain('/home');
-  else openPath(target.path);
-  if (target.then) setTimeout(target.then, 350);
+  goTo(resolveNotification(data));
 }

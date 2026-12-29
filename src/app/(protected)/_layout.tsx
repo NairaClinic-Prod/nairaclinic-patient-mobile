@@ -3,6 +3,7 @@ import { WhyNotOrderSheet } from '@/features/care-plan/components/why-not-order-
 import { OpenedLabBookingSheet } from '@/features/orders/components/lab-bookings-section';
 import { ExternalRecordSheet } from '@/features/care-plan/components/external-record-sheet';
 import { PlanInviteHost } from '@/features/doctor-plans/components/plan-invite-sheet';
+import { LinkHost } from '@/features/links/components/link-host';
 import { PushHost } from '@/features/notifications/components/push-host';
 import { MakeOrderSheet } from '@/features/make-order/components/make-order-sheet';
 import { useSession } from '@/lib/auth/session';
@@ -44,6 +45,7 @@ export default function ProtectedLayout() {
       <WhyNotOrderSheet />
       <PlanInviteHost />
       <PushHost />
+      <LinkHost />
     </>
   );
 }
