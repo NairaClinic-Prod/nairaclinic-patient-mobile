@@ -14,6 +14,8 @@ export type ConsultationDetail = {
     rescheduleCount?: number | null;
     metaJson?: {
       source?: { kind?: string } | null;
+      visit?: string | null;
+      visitAddress?: { address?: string | null } | null;
       category?: 'general' | 'specialist' | null;
       specialty?: string | null;
       latestRescheduleReason?: string | null;
@@ -39,6 +41,7 @@ export type RescheduleEligibility = {
   reason?: string;
   rescheduleCount?: number;
   maxReschedules?: number;
+  canMarkNoShow?: boolean;
   earliestRescheduleAtUtc?: string;
   // whose open times to offer: the organization's when it sent the visit to one of its doctors
   slotsUserId?: string;

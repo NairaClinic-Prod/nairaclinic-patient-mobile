@@ -22,7 +22,13 @@ import { ActivityIndicator, Alert, Linking, View } from 'react-native';
 import { areaOf, isLocationComplete, matchArea, toDeliveryLocation } from '../location';
 import { toLegacyResults } from '../legacy';
 import { labSources, medicationSources } from '../search';
-import { closeMakeOrder, lastLocationNow, rememberLastLocation, useMakeOrderRequest } from '../store';
+import {
+  closeMakeOrder,
+  lastLocationNow,
+  rememberLastLocation,
+  useMakeOrderRequest,
+  type MakeOrderRequest,
+} from '../store';
 import { ChooseStep } from '../steps/choose-step';
 import { PickStep, pickNote } from '../steps/pick-step';
 import { LabResults, PharmacyResults, type Selection } from '../steps/results-step';
@@ -110,6 +116,12 @@ const TERMS_URL = 'https://nairaclinic.com/terms';
 
 const referenceOf = (id: string) => `RQ-${id.slice(-6).toUpperCase()}`;
 
+const isWanted = (entry: OrderSource, request: MakeOrderRequest) =>
+  Boolean(
+    (request.sourceId && entry.id === request.sourceId) ||
+      (request.prescriptionId && entry.prescriptionId === request.prescriptionId)
+  );
+
 export function MakeOrderSheet() {
   const request = useMakeOrderRequest();
   const carePlan = useCarePlan(request.open);
@@ -189,6 +201,18 @@ export function MakeOrderSheet() {
     []
   );
 
+  // a link can ask for medicines or tests the care plan is still loading: pick them once they arrive
+  const [waitingFor, setWaitingFor] = React.useState<number | null>(null);
+  const waitingMatch =
+    request.open && kind && waitingFor === request.nonce && stage === 'pick' && !sourceId
+      ? sourcesFor(kind).find((entry) => isWanted(entry, request))
+      : undefined;
+  React.useEffect(() => {
+    if (!waitingMatch) return;
+    setWaitingFor(null);
+    chooseSource(waitingMatch, request.names, request.packs);
+  }, [waitingMatch, chooseSource, request.names, request.packs]);
+
   React.useEffect(() => {
     if (request.open) return;
     setStage('type');
@@ -218,11 +242,8 @@ export function MakeOrderSheet() {
       setKind(request.kind);
       setCollection(request.kind === 'medication' ? 'delivery' : 'lab_visit');
       setStage('pick');
-      const match = sourcesFor(request.kind).find(
-        (entry) =>
-          (request.sourceId && entry.id === request.sourceId) ||
-          (request.prescriptionId && entry.prescriptionId === request.prescriptionId)
-      );
+      const match = sourcesFor(request.kind).find((entry) => isWanted(entry, request));
+      setWaitingFor(match ? null : request.nonce);
       if (match) chooseSource(match, request.names, request.packs);
     }
     // Only a new request restarts the flow; edits to the care plan underneath must not.

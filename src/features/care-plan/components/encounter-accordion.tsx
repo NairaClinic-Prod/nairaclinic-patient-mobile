@@ -2,6 +2,7 @@ import { pdfKeys } from '../documents';
 import { PdfButton } from './pdf-button';
 import { openMakeOrder } from '@/features/make-order/store';
 import { ActionButton } from '@/components/shared/action-button';
+import { Reveal } from '@/components/shared/reveal';
 import { StatusPill } from '@/components/shared/status-pill';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
@@ -90,6 +91,8 @@ type EncounterAccordionProps = {
   encounters: Encounter[];
   tab: CarePlanTab;
   open: string | null;
+  // scrolls the page to this one
+  revealId?: string | null;
   onToggle: (id: string) => void;
   handlers?: EncounterHandlers;
 };
@@ -197,6 +200,7 @@ export function EncounterAccordion({
   encounters,
   tab,
   open,
+  revealId,
   onToggle,
   handlers,
 }: EncounterAccordionProps) {
@@ -217,88 +221,90 @@ export function EncounterAccordion({
             key={encounter.id}
             layout={LIST_LAYOUT}
             className="overflow-hidden rounded-2xl border border-border bg-card">
-            <Pressable
-              role="button"
-              accessibilityState={{ expanded }}
-              onPress={() => onToggle(encounter.id)}
-              className="flex-row items-start gap-3 p-5 active:opacity-70">
-              <View className="min-w-0 flex-1 gap-2">
-                <View className="flex-row items-center justify-between gap-3">
-                  <View className="min-w-0 flex-1 flex-col items-start gap-1.5">
-                    <Text className="text-[15px] leading-5 font-bold">{encounter.heading}</Text>
-                    <StatusPill tone={encounter.external ? 'pending' : 'active'}>
-                      {encounter.external
-                        ? 'External record · Added by you'
-                        : 'NairaClinic consultation'}
-                    </StatusPill>
-                  </View>
-                  <View className="size-7 items-center justify-center rounded-full border border-border">
-                    <Chevron expanded={expanded} />
-                  </View>
-                </View>
-                <View className="gap-1.5">
-                  {/* Encounter reference and doctor */}
-                  <View className="w-full flex-row items-center justify-between gap-3">
-                    <View className="min-w-0 flex-1 flex-row items-center gap-1.5">
-                      <Icon as={CalendarDays} className="size-3.5 shrink-0 text-muted-foreground" />
-                      <Text className="flex-1 text-xs text-muted-foreground" numberOfLines={1}>
-                        {`${formatDate(encounter.dateIso)}`}
-                      </Text>
-                    </View>
-
-                    {/* Doctor/clinic */}
-                    <View className="min-w-0 flex-1 flex-row items-center gap-1.5">
-                      <Icon as={UserRound} className="size-3.5 shrink-0 text-muted-foreground" />
-                      <Text
-                        className="shrink text-xs text-muted-foreground"
-                        numberOfLines={1}
-                        ellipsizeMode="tail">
+            <Reveal enabled={revealId === encounter.id}>
+              <Pressable
+                role="button"
+                accessibilityState={{ expanded }}
+                onPress={() => onToggle(encounter.id)}
+                className="flex-row items-start gap-3 p-5 active:opacity-70">
+                <View className="min-w-0 flex-1 gap-2">
+                  <View className="flex-row items-center justify-between gap-3">
+                    <View className="min-w-0 flex-1 flex-col items-start gap-1.5">
+                      <Text className="text-[15px] leading-5 font-bold">{encounter.heading}</Text>
+                      <StatusPill tone={encounter.external ? 'pending' : 'active'}>
                         {encounter.external
-                          ? encounter.clinic || 'External prescriber'
-                          : encounter.doctor}
-                      </Text>
+                          ? 'External record · Added by you'
+                          : 'NairaClinic consultation'}
+                      </StatusPill>
+                    </View>
+                    <View className="size-7 items-center justify-center rounded-full border border-border">
+                      <Chevron expanded={expanded} />
                     </View>
                   </View>
-
-                  {/* Diagnosis gets its own full-width line */}
-                  <View className="flex-row items-start gap-1.5">
-                    <Icon
-                      as={HeartPulse}
-                      className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
-                    />
-                    <Text className="min-w-0 flex-1 text-sm leading-5">
-                      <Text className="text-sm font-medium text-muted-foreground">Diagnosis: </Text>
-                      {encounter.diagnosis ? (
-                        <Text className="text-sm text-foreground">{encounter.diagnosis}</Text>
-                      ) : (
-                        <Text className="text-sm text-muted-foreground italic">Not recorded</Text>
-                      )}
-                    </Text>
-                  </View>
-
-                  {/* Medications and tests */}
-                  <View className="w-full flex-row items-center gap-3">
-                    {encounter.medications.length > 0 ? (
+                  <View className="gap-1.5">
+                    {/* Encounter reference and doctor */}
+                    <View className="w-full flex-row items-center justify-between gap-3">
                       <View className="min-w-0 flex-1 flex-row items-center gap-1.5">
-                        <Icon as={Pill} className="size-3.5 text-muted-foreground" />
-                        <Text className="text-xs text-muted-foreground">
-                          {plural(encounter.medications.length, 'medication')}
+                        <Icon as={CalendarDays} className="size-3.5 shrink-0 text-muted-foreground" />
+                        <Text className="flex-1 text-xs text-muted-foreground" numberOfLines={1}>
+                          {`${formatDate(encounter.dateIso)}`}
                         </Text>
                       </View>
-                    ) : null}
 
-                    {encounter.tests.length > 0 ? (
+                      {/* Doctor/clinic */}
                       <View className="min-w-0 flex-1 flex-row items-center gap-1.5">
-                        <Icon as={FlaskConical} className="size-3.5 text-muted-foreground" />
-                        <Text className="text-xs text-muted-foreground">
-                          {plural(encounter.tests.length, 'test')}
+                        <Icon as={UserRound} className="size-3.5 shrink-0 text-muted-foreground" />
+                        <Text
+                          className="shrink text-xs text-muted-foreground"
+                          numberOfLines={1}
+                          ellipsizeMode="tail">
+                          {encounter.external
+                            ? encounter.clinic || 'External prescriber'
+                            : encounter.doctor}
                         </Text>
                       </View>
-                    ) : null}
+                    </View>
+
+                    {/* Diagnosis gets its own full-width line */}
+                    <View className="flex-row items-start gap-1.5">
+                      <Icon
+                        as={HeartPulse}
+                        className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
+                      />
+                      <Text className="min-w-0 flex-1 text-sm leading-5">
+                        <Text className="text-sm font-medium text-muted-foreground">Diagnosis: </Text>
+                        {encounter.diagnosis ? (
+                          <Text className="text-sm text-foreground">{encounter.diagnosis}</Text>
+                        ) : (
+                          <Text className="text-sm text-muted-foreground italic">Not recorded</Text>
+                        )}
+                      </Text>
+                    </View>
+
+                    {/* Medications and tests */}
+                    <View className="w-full flex-row items-center gap-3">
+                      {encounter.medications.length > 0 ? (
+                        <View className="min-w-0 flex-1 flex-row items-center gap-1.5">
+                          <Icon as={Pill} className="size-3.5 text-muted-foreground" />
+                          <Text className="text-xs text-muted-foreground">
+                            {plural(encounter.medications.length, 'medication')}
+                          </Text>
+                        </View>
+                      ) : null}
+
+                      {encounter.tests.length > 0 ? (
+                        <View className="min-w-0 flex-1 flex-row items-center gap-1.5">
+                          <Icon as={FlaskConical} className="size-3.5 text-muted-foreground" />
+                          <Text className="text-xs text-muted-foreground">
+                            {plural(encounter.tests.length, 'test')}
+                          </Text>
+                        </View>
+                      ) : null}
+                    </View>
                   </View>
                 </View>
-              </View>
-            </Pressable>
+              </Pressable>
+            </Reveal>
 
             {expanded ? (
               <Animated.View

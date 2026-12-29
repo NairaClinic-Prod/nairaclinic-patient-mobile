@@ -32,9 +32,12 @@ const snapshot = createStore<Snapshot>(
 );
 
 export type CarePlanState = CarePlanData & {
+  visitIds: string[];
   // True only on the very first load, before anything has been saved.
   loading: boolean;
   failed: boolean;
+  // True once every page has arrived and nothing is being refreshed.
+  settled: boolean;
 };
 
 let loadingPages = false;
@@ -76,12 +79,17 @@ export function useCarePlan(enabled = true): CarePlanState {
     if (live && !hasNextPage) snapshot.set({ ...live, savedAt: Date.now() });
   }, [live, hasNextPage]);
 
+  // every visit, also the ones without medicines or tests that the list leaves out
+  const visitIds = React.useMemo(() => (consultations.data ?? []).map((visit) => visit.id), [consultations.data]);
+
   const data = live ?? saved;
   const empty = !saved.savedAt && !ready;
   const pending = consultations.isPending || referrals.isPending || store.isPending;
   const errored = consultations.isError || referrals.isError || store.isError;
+  const busy = consultations.isFetching || referrals.isFetching || store.isFetching;
   return {
     encounters: data.encounters,
+    visitIds,
     referrals: data.referrals,
     done: data.done,
     results: data.results ?? [],
@@ -89,6 +97,7 @@ export function useCarePlan(enabled = true): CarePlanState {
     todos,
     loading: empty && pending && !errored,
     failed: empty && errored,
+    settled: !busy && (errored || (ready && (!hasNextPage || pages >= MAX_PAGES))),
   };
 }
 

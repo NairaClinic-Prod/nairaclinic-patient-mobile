@@ -18,6 +18,10 @@ export const consultationsApi = {
       reply.slots.filter((slot) => new Date(slot.startAtUtc).getTime() > Date.now())
     ),
 
+  // Tells the doctor the patient won't attend. Only offered when canMarkNoShow says so.
+  cantAttend: (consultationId: string) =>
+    request<unknown>(`/consultations/${id(consultationId)}/no-show`, { method: 'POST' }),
+
   reschedule: (consultationId: string, body: RescheduleBody) =>
     request<{ scheduledAtUtc?: string | null }>(
       `/consultations/${id(consultationId)}/reschedule-request`,

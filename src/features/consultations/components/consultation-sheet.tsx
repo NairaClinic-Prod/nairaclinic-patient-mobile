@@ -1,4 +1,5 @@
 import {
+  cantAttendConsultation,
   rescheduleConsultation,
   useConsultation,
   useDoctorSlots,
@@ -52,7 +53,7 @@ const TONE: Record<string, 'active' | 'pending' | 'info' | 'inactive'> = {
 
 // One consultation: when, who, where, whether it can be moved, and the buttons to join or move it.
 export function ConsultationSheet() {
-  const { open, id } = useConsultationSheet();
+  const { open, id, action } = useConsultationSheet();
   const query = useConsultation(open ? id : null);
   const data = query.data;
   const consultation = data?.consultation;
@@ -60,7 +61,7 @@ export function ConsultationSheet() {
   const scheduled = consultation?.status === 'scheduled';
 
   const eligibility = useRescheduleEligibility(id, open && scheduled);
-  const [step, setStep] = React.useState<'details' | 'pick'>('details');
+  const [step, setStep] = React.useState<'details' | 'pick' | 'cant_come'>('details');
   const slots = useDoctorSlots(
     eligibility.data?.slotsUserId ?? consultation?.doctorUserId ?? null,
     open && step === 'pick' && !eligibility.isLoading
@@ -71,6 +72,7 @@ export function ConsultationSheet() {
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [movedTo, setMovedTo] = React.useState<string | null>(null);
+  const [told, setTold] = React.useState(false);
   const [now, setNow] = React.useState(() => Date.now());
 
   React.useEffect(() => {
@@ -81,12 +83,25 @@ export function ConsultationSheet() {
     setReason('');
     setError(null);
     setMovedTo(null);
+    setTold(false);
     setNow(Date.now());
     const timer = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(timer);
   }, [open, id]);
 
   const info = eligibility.data;
+  // a message's Reschedule or "I can't come" button goes straight to that step, once we know it is allowed
+  const answered = React.useRef<string | null>(null);
+  const canMove = Boolean(info?.eligible);
+  const canSkip = Boolean(info?.canMarkNoShow);
+  const checked = scheduled && Boolean(info) && !eligibility.isFetching;
+  React.useEffect(() => {
+    if (!open) answered.current = null;
+    if (!open || !checked || !action || answered.current === `${id}:${action}`) return;
+    answered.current = `${id}:${action}`;
+    if (action === 'cant_come' && canSkip) setStep('cant_come');
+    else if (action !== 'coming' && canMove) setStep('pick');
+  }, [open, id, action, checked, canMove, canSkip]);
   const earliest = info?.earliestRescheduleAtUtc
     ? Date.parse(info.earliestRescheduleAtUtc)
     : earliestBookingAt(now, DEFAULT_TIMING);
@@ -103,7 +118,10 @@ export function ConsultationSheet() {
       ? new Date(start.getTime() + consultation.durationMins * 60_000)
       : null;
   const stage = consultation?.lifecycle ?? consultation?.status ?? '';
-  const inPerson = consultation?.metaJson?.source?.kind === 'in_person';
+  const inPerson =
+    consultation?.metaJson?.source?.kind === 'in_person' ||
+    consultation?.metaJson?.visit === 'in_person';
+  const homeAddress = consultation?.metaJson?.visitAddress?.address ?? null;
   const smart = consultation?.metaJson?.source?.kind === 'in_app_referral';
   const window = joinWindow(
     consultation?.scheduledAtUtc,
@@ -155,9 +173,36 @@ export function ConsultationSheet() {
     }
   }
 
+  async function cantAttend() {
+    if (!id) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await cantAttendConsultation(id);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setTold(true);
+      setStep('details');
+    } catch (failure) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      setError(
+        failure instanceof ApiError && failure.status === 0
+          ? "Can't reach NairaClinic. Check your connection and try again."
+          : failure instanceof Error
+            ? failure.message
+            : "Couldn't tell your doctor. Please try again."
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const picking = step === 'pick';
+  const skipping = step === 'cant_come';
+  const over = ['completed', 'ended', 'cancelled', 'missed', 'expired'].includes(stage);
   const title = picking
     ? 'Choose a new time'
+    : skipping
+      ? "Can't attend?"
     : consultation
       ? `Visit with ${drName(doctor?.name ?? 'your doctor')}`
       : 'Consultation';
@@ -190,10 +235,34 @@ export function ConsultationSheet() {
         </View>
       </View>
     );
+  } else if (skipping) {
+    footer = (
+      <View className="gap-2">
+        {error ? (
+          <Text role="alert" className="text-xs text-destructive">
+            {error}
+          </Text>
+        ) : null}
+        <ActionButton
+          size="md"
+          label={saving ? 'Telling your doctor…' : "Yes, I won't attend"}
+          variant="danger"
+          disabled={saving}
+          onPress={cantAttend}
+        />
+        <ActionButton
+          size="md"
+          label={canMove ? 'Move it to another time' : 'Back'}
+          variant="outline"
+          disabled={saving}
+          onPress={() => setStep(canMove ? 'pick' : 'details')}
+        />
+      </View>
+    );
   } else if (consultation) {
     footer = (
       <View className="gap-2">
-        {window !== 'closed' ? (
+        {window !== 'closed' && !inPerson ? (
           <ActionButton
             size="md"
             label={window === 'open' ? 'Join consultation' : 'Join opens 5 minutes before'}
@@ -226,7 +295,9 @@ export function ConsultationSheet() {
       subtitle={
         picking
           ? "Pick a day, then one of your doctor's open times."
-          : (doctor?.specialty ?? undefined)
+          : skipping
+            ? undefined
+            : (doctor?.specialty ?? undefined)
       }
       snapPoints={picking ? ['92%'] : undefined}
       footer={footer}>
@@ -243,6 +314,10 @@ export function ConsultationSheet() {
           </Text>
           <ActionButton label="Try again" variant="outline" onPress={() => query.refetch()} />
         </View>
+      ) : skipping ? (
+        <Text className="text-sm leading-5 text-muted-foreground">
+          Your doctor will be told that you won't be attending. This can't be undone.
+        </Text>
       ) : picking ? (
         <>
           {slots.isPending ? (
@@ -290,9 +365,27 @@ export function ConsultationSheet() {
               <Text className="text-[13px] font-semibold text-success">{`Moved to ${movedTo}. Your doctor has been told.`}</Text>
             </View>
           ) : null}
+          {told ? (
+            <View className="rounded-2xl bg-success/10 p-3.5">
+              <Text className="text-[13px] font-semibold text-success">
+                Your doctor has been told that you can't attend.
+              </Text>
+            </View>
+          ) : null}
+          {action === 'coming' && !over ? (
+            <View className="rounded-2xl bg-success/10 p-3.5">
+              <Text className="text-[13px] font-semibold text-success">
+                {inPerson
+                  ? 'See you at your visit.'
+                  : 'See you then. Come back here at the start time to join.'}
+              </Text>
+            </View>
+          ) : null}
           <View className="flex-row items-center gap-2">
             <StatusPill tone={TONE[stage] ?? 'info'}>{statusLabel(stage)}</StatusPill>
-            {inPerson ? <StatusPill tone="info">Home visit</StatusPill> : null}
+            {inPerson ? (
+              <StatusPill tone="info">{homeAddress ? 'Home visit' : 'In person'}</StatusPill>
+            ) : null}
           </View>
 
           <View className="gap-3 rounded-2xl bg-muted p-3.5">
@@ -318,7 +411,9 @@ export function ConsultationSheet() {
               label="Type"
               value={
                 inPerson
-                  ? 'Home visit'
+                  ? homeAddress
+                    ? 'Home visit'
+                    : 'In-person consultation'
                   : kindLabel(
                       { ...consultation.metaJson },
                       consultation.type === 'audio' ? 'Audio call' : 'Video call'
@@ -330,7 +425,16 @@ export function ConsultationSheet() {
             ) : null}
           </View>
 
-          {inPerson && address?.formattedAddress ? (
+          {inPerson && !over ? (
+            <View className="gap-1 rounded-2xl bg-muted p-3.5">
+              {homeAddress ? <Text className="text-[13px] leading-5">{homeAddress}</Text> : null}
+              <Text className="text-xs leading-4.5 text-muted-foreground">
+                There is no call to join. After the visit, your doctor will send your documents.
+              </Text>
+            </View>
+          ) : null}
+
+          {inPerson && !homeAddress && address?.formattedAddress ? (
             <View className="gap-2 rounded-2xl bg-muted p-3.5">
               <View className="flex-row items-start gap-2">
                 <Icon as={MapPin} className="mt-0.5 size-4 text-primary" />

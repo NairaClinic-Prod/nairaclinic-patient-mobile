@@ -1,4 +1,6 @@
-import { openConsultation } from '@/features/consultations/ui-store';
+import { openConsultation, type ConsultationAction } from '@/features/consultations/ui-store';
+import { showVisit } from '@/features/records/ui-store';
+import { openWanted } from '@/features/links/wanted';
 import {
   showLabBooking,
   showLabRequest,
@@ -23,21 +25,49 @@ const text = (data: NotificationData, key: string) => {
 
 // the tab first, then the item, once the tab has mounted
 const onOrders = (open: () => void): Target => ({ path: '/orders', then: open });
-const consultation = (id: string): Target => ({ path: '/home', then: () => openConsultation(id) });
+const consultation = (id: string, action: ConsultationAction | null = null): Target => ({
+  path: '/home',
+  then: () => openConsultation(id, action),
+});
+
+// what the button on a message asked for; reminderAction is on messages sent before
+const OLD_ACTIONS: Record<string, ConsultationAction> = { confirm_ready: 'coming', mark_no_show: 'cant_come' };
+function actionOf(params: URLSearchParams): ConsultationAction | null {
+  const action = params.get('action');
+  if (action === 'reschedule' || action === 'cant_come' || action === 'coming') return action;
+  return OLD_ACTIONS[params.get('reminderAction') ?? ''] ?? null;
+}
 
 // The patient website's addresses, turned into the app's own screens.
 function fromWebPath(webPath: string): Target | null {
   const [pathname = '', search = ''] = webPath.split('?');
   const params = new URLSearchParams(search);
   const view = params.get('view');
-  if (pathname === '/patients/orders' && view) return onOrders(() => showOrder(view));
+  if (pathname === '/patients/orders') {
+    if (view) return onOrders(() => showOrder(view));
+    const prescription = params.get('prescription');
+    if (prescription) return onOrders(() => openWanted('medicines', prescription));
+    const tests = params.get('tests');
+    if (tests) return onOrders(() => openWanted('tests', tests));
+    const wanted = params.get('request');
+    if (wanted === 'new') return onOrders(() => openMakeOrder());
+    if (wanted?.startsWith('lab:')) return onOrders(() => showLabRequest(wanted.slice(4)));
+    if (wanted) return onOrders(() => showRequest(wanted));
+  }
+  if (pathname === '/patients/labs' && view) return { path: '/lab', then: () => showLabBooking(view) };
+  const visit = params.get('visit');
+  if (visit && (pathname === '/patients/record' || pathname === '/patients/records'))
+    return { path: '/records', then: () => showVisit(visit) };
+  const referral = params.get('referral');
+  if (referral && pathname === '/patients/dashboard')
+    return { path: '/home', then: () => openWanted('referral', referral) };
   const replies = pathname.match(/^\/patients\/orders\/requests\/([^/]+)/);
   if (replies?.[1]) {
     const id = decodeURIComponent(replies[1]);
     return onOrders(() => showRequest(id));
   }
   const call = params.get('consultationId');
-  if (pathname.startsWith('/patients/call') && call) return consultation(call);
+  if (pathname.startsWith('/patients/call') && call) return consultation(call, actionOf(params));
   const doctor = pathname.match(/^\/doctor\/([^/]+)/);
   if (doctor?.[1]) return { path: `/book/doctor/${doctor[1]}` };
   if (pathname.startsWith('/order/')) return { path: '/orders' };
@@ -101,9 +131,14 @@ export function resolveNotification(data: NotificationData): Target {
   // the reminder is about booking the next visit, not about the old one it carries the id of
   const slug = text(data, 'bookingLink')?.match(/\/doctor\/([^/?#]+)/)?.[1];
   if (kind === 'followup_booking' && slug) return { path: `/book/doctor/${slug}` };
-  // a cancelled visit points to the doctor's booking page instead of the visit itself
+  // a cancelled visit points to the doctor's booking page instead of the visit itself,
+  // and some point to one part of it: its medicines, its tests, its record or a new time
   const rebook = text(data, 'path') ?? '';
-  if (rebook.startsWith('/doctor/') || rebook === '/patients/consult') {
+  if (
+    rebook.startsWith('/doctor/') ||
+    rebook === '/patients/consult' ||
+    /[?&](visit|prescription|tests|referral|action)=/.test(rebook)
+  ) {
     const target = fromWebPath(rebook);
     if (target) return target;
   }

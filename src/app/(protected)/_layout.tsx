@@ -4,6 +4,7 @@ import { OpenedLabBookingSheet } from '@/features/orders/components/lab-bookings
 import { ExternalRecordSheet } from '@/features/care-plan/components/external-record-sheet';
 import { PlanInviteHost } from '@/features/doctor-plans/components/plan-invite-sheet';
 import { LinkHost } from '@/features/links/components/link-host';
+import { WantedHost } from '@/features/links/components/wanted-host';
 import { PushHost } from '@/features/notifications/components/push-host';
 import { MakeOrderSheet } from '@/features/make-order/components/make-order-sheet';
 import { useSession } from '@/lib/auth/session';
@@ -46,6 +47,7 @@ export default function ProtectedLayout() {
       <PlanInviteHost />
       <PushHost />
       <LinkHost />
+      <WantedHost />
     </>
   );
 }

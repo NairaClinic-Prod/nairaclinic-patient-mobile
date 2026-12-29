@@ -17,9 +17,11 @@ import type { CarePlanTab } from '@/features/care-plan/types';
 import { defaultOpenEncounter } from '@/features/care-plan/utils';
 import { ChevronsDownUp, Download, Layers } from 'lucide-react-native';
 import * as React from 'react';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { ActionButton } from '@/components/shared/action-button';
 import { useRenderLimit } from '@/hooks/use-render-limit';
+import { toast } from '@/lib/toast';
+import { clearVisitOpener, useVisitOpener } from '../ui-store';
 
 const EMPTY: Record<Exclude<CarePlanTab, 'all'>, string> = {
   test: 'No lab orders on record.',
@@ -27,10 +29,13 @@ const EMPTY: Record<Exclude<CarePlanTab, 'all'>, string> = {
   referral: 'No referrals on record.',
 };
 
+const NOTHING_TO_ORDER_NOTE =
+  "Your doctor didn't add medicines or tests to this visit. Your next steps are in the message we sent you.";
+
 type CarePlanSectionProps = { handlers?: EncounterHandlers };
 
 export function CarePlanSection({ handlers = carePlanHandlers }: CarePlanSectionProps) {
-  const { encounters, referrals } = useCarePlan();
+  const { encounters, visitIds, referrals, settled } = useCarePlan();
   const [tab, setTab] = React.useState<CarePlanTab>('all');
   const [open, setOpen] = React.useState<string | null | undefined>(undefined);
 
@@ -51,7 +56,26 @@ export function CarePlanSection({ handlers = carePlanHandlers }: CarePlanSection
           ? []
           : encounters;
   const openId = open === undefined ? defaultOpenEncounter(visible) : open;
-  const limit = useRenderLimit(visible.length);
+  const scrolled = useRenderLimit(visible.length);
+
+  // a message's button can ask for one visit: it opens here, however far down the list it is
+  const { visitId } = useVisitOpener();
+  const [shownId, setShownId] = React.useState<string | null>(null);
+  const found = visitId ? encounters.some((encounter) => encounter.id === visitId) : false;
+  React.useEffect(() => {
+    if (!visitId || (!found && !settled)) return;
+    clearVisitOpener();
+    if (!found) {
+      if (visitIds.includes(visitId)) Alert.alert('Your visit', NOTHING_TO_ORDER_NOTE);
+      else toast.error("We couldn't find this visit on your account.");
+      return;
+    }
+    setTab('all');
+    setOpen(visitId);
+    setShownId(visitId);
+  }, [visitId, found, settled, visitIds]);
+  const shownAt = shownId ? visible.findIndex((encounter) => encounter.id === shownId) : -1;
+  const limit = Math.max(scrolled, shownAt + 1);
   const showReferrals =
     (tab === 'all' || tab === 'referral') && referrals.length > 0 && limit >= visible.length;
 
@@ -98,7 +122,11 @@ export function CarePlanSection({ handlers = carePlanHandlers }: CarePlanSection
           encounters={visible.slice(0, limit)}
           tab={tab}
           open={openId}
-          onToggle={(id) => setOpen(openId === id ? null : id)}
+          revealId={shownId}
+          onToggle={(id) => {
+            setShownId(null);
+            setOpen(openId === id ? null : id);
+          }}
           handlers={handlers}
         />
       ) : tab !== 'all' && tab !== 'referral' ? (

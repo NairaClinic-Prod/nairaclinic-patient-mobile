@@ -37,13 +37,21 @@ export const useDoctorSlots = (doctorUserId: string | null, enabled: boolean) =>
     staleTime: 0,
   });
 
-// Moves the visit, then refreshes everything that shows it.
-export async function rescheduleConsultation(id: string, body: RescheduleBody) {
-  const reply = await consultationsApi.reschedule(id, body);
-  await Promise.all([
+const refreshConsultation = (id: string) =>
+  Promise.all([
     queryClient.invalidateQueries({ queryKey: consultationKeys.detail(id) }),
     queryClient.invalidateQueries({ queryKey: consultationKeys.eligibility(id) }),
     queryClient.invalidateQueries({ queryKey: homeKeys.dashboard }),
   ]);
+
+// Moves the visit, then refreshes everything that shows it.
+export async function rescheduleConsultation(id: string, body: RescheduleBody) {
+  const reply = await consultationsApi.reschedule(id, body);
+  await refreshConsultation(id);
   return reply;
+}
+
+export async function cantAttendConsultation(id: string) {
+  await consultationsApi.cantAttend(id);
+  await refreshConsultation(id);
 }
