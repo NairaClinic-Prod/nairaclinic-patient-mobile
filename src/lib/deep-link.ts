@@ -6,6 +6,8 @@ import {
   showRequest,
 } from '@/features/orders/ui-store';
 import { referralPath } from '@/features/home/referral-path';
+import { request } from '@/api/client';
+import { openMakeOrder } from '@/features/make-order/store';
 import { goToMain, openPath } from '@/lib/navigation';
 
 // What a notification carries: its dataJson, with every value a string when it came by push.
@@ -38,6 +40,7 @@ function fromWebPath(webPath: string): Target | null {
   if (pathname.startsWith('/patients/call') && call) return consultation(call);
   const doctor = pathname.match(/^\/doctor\/([^/]+)/);
   if (doctor?.[1]) return { path: `/book/doctor/${doctor[1]}` };
+  if (pathname.startsWith('/order/')) return { path: '/orders' };
   const map: Record<string, string> = {
     '/patients': '/home',
     '/patients/consult': '/book',
@@ -112,9 +115,46 @@ export function resolveNotification(data: NotificationData): Target {
   return { path: '/notifications' };
 }
 
+type LinkedOrder = {
+  kind: 'medicine' | 'lab';
+  stage?: string;
+  prescriptionId?: string | null;
+  consultationId?: string | null;
+  requestId?: string | null;
+  payOrderId?: string | null;
+  orderIds?: string[];
+};
+
+// An order an organization sent the patient: opens at the step it has reached by now, not when it was sent.
+async function openLinkedOrder(code: string) {
+  openPath('/orders');
+  const [order] = await Promise.all([
+    request<LinkedOrder>(`/order-links/${encodeURIComponent(code)}`).catch(() => null),
+    new Promise((done) => setTimeout(done, 350)),
+  ]);
+  if (!order) return;
+  const lab = order.kind === 'lab';
+  const first = order.orderIds?.[0];
+  if (order.stage === 'choose' && order.requestId) {
+    if (lab) showLabRequest(order.requestId);
+    else showRequest(order.requestId);
+  } else if (order.stage === 'pay' && order.payOrderId) showOrder(order.payOrderId);
+  else if ((order.stage === 'track' || order.stage === 'done') && first) {
+    if (lab) showLabBooking(first);
+    else showOrder(first);
+  } else if (order.stage === 'start') {
+    if (lab) openMakeOrder({ kind: 'lab', sourceId: order.consultationId ?? undefined });
+    else openMakeOrder({ kind: 'medication', prescriptionId: order.prescriptionId ?? undefined });
+  }
+}
+
+const linkedOrderCode = (data: NotificationData) => text(data, 'path')?.match(/^\/order\/([^/?#]+)/)?.[1] ?? null;
+
 export const notificationTarget = (data: NotificationData) => resolveNotification(data).path;
 
 export function openNotification(data: NotificationData) {
+  const code = linkedOrderCode(data);
+  if (code) return void openLinkedOrder(code);
   const target = resolveNotification(data);
   if (target.path === '/home') goToMain('/home');
   else openPath(target.path);
